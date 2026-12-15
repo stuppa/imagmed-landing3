@@ -63,6 +63,8 @@ export interface Producto {
   /** Encabezado de la sección de tecnologías, ya con los textos por defecto si el admin lo dejó vacío. */
   tecnologiasEncabezado: { etiqueta: string; titulo: string; texto: string };
   especificacionesDetalladas: Grupo[];
+  /** Plazo de garantía («2 años»); vacío si no se capturó. */
+  garantia: string;
   accesorios: { tipo: string; modelo: string; descripcion: string; imagen: ImagenVista | null }[];
   estado: Estado;
   agotado: boolean;
@@ -146,6 +148,8 @@ export function aProducto(
       texto: p.tecnologias_texto || seccionTecnologias.texto,
     },
     especificacionesDetalladas: p.especificaciones_detalladas,
+    // ?? '': mientras la migración «garantia» no esté aplicada, la fila no trae la columna.
+    garantia: p.garantia ?? '',
     accesorios: p.accesorios.map((a) => ({ ...a, imagen: a.imagen ? vistaImagen(a.imagen) : null })),
     estado: p.estado,
     agotado: p.estado === 'agotado',

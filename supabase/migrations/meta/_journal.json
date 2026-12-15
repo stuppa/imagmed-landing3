@@ -57,6 +57,13 @@
       "when": 1792810219274,
       "tag": "20261024025019_tecnologias_encabezado",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797362592640,
+      "tag": "20261215192312_garantia",
+      "breakpoints": true
     }
   ]
 }
