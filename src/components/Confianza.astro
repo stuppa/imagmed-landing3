@@ -2,7 +2,9 @@
 import Icono from './Icono.astro';
 import { confianza } from '../data/confianza';
 
-const { frase, lineas, certificaciones, cifras } = confianza;
+const { lineas, certificaciones, cifras } = confianza;
+const marcas = Astro.locals.sitio.marcas.length;
+const frase = marcas ? confianza.frase(marcas) : '';
 const hayDatos = Boolean(frase || lineas || certificaciones.length || cifras.length);
 ---
 

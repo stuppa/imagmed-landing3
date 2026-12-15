@@ -4,7 +4,7 @@ import Enfasis from './Enfasis.astro';
 import { marcas } from '../data/sitio';
 import { tamanoLogo } from '../lib/contenido';
 
-const lista = Astro.locals.sitio.marcas.slice(0, 5).map((m) => ({ ...m, tamano: m.logo && tamanoLogo(m.logo.width, m.logo.height) }));
+const lista = Astro.locals.sitio.marcas.map((m) => ({ ...m, tamano: m.logo && tamanoLogo(m.logo.width, m.logo.height) }));
 ---
 
 <section id="marcas" class="seccion bg-white text-center" aria-labelledby="titulo-marcas">
@@ -42,21 +42,20 @@ const lista = Astro.locals.sitio.marcas.slice(0, 5).map((m) => ({ ...m, tamano: 
 </section>
 
 <style>
+  /* Celular: dos columnas alineadas; desde tableta, renglones centrados. */
   .logos {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 2.5rem 3rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    place-items: center;
+    gap: 2rem 1rem;
   }
-  /* Escritorio: las 5 en una sola línea; si no caben, cada logo se encoge sin deformarse. */
-  @media (width >= 64rem) {
+  @media (width >= 48rem) {
     .logos {
-      flex-wrap: nowrap;
-      justify-content: space-between;
-    }
-    .logos li {
-      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 2.5rem 3rem;
     }
   }
   /* Medida de tamanoLogo (escritorio); en celular, un poco menor. */
