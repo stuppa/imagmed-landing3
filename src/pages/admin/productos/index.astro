@@ -1,7 +1,7 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
 import { procesarFormulario, revisar, texto } from '../../../lib/admin';
-import { formatoFecha, vigente } from '../../../lib/contenido';
+import { formatoFecha, moverA, vigente } from '../../../lib/contenido';
 import { urlImagen } from '../../../lib/supabase';
 import type { Estado, FilaCategoria, FilaMarca, FilaProducto } from '../../../lib/sitio';
 
@@ -24,13 +24,15 @@ const resultado = await procesarFormulario(Astro, async (f) => {
       orden: number;
     }[];
     const i = lista.findIndex((p) => p.id === id);
-    const j = texto(f, 'dir') === 'arriba' ? i - 1 : i + 1;
-    if (i < 0 || j < 0 || j >= lista.length) return `/admin/productos#p-${id}`;
-    // Cambia de lugar los dos y renumera (0, 1, 2…) para que no haya empates; solo guarda lo que cambió.
+    // El lugar escrito (1 = primero) o una flecha, un lugar arriba o abajo.
+    const lugar = texto(f, 'lugar');
+    const dir = texto(f, 'dir');
+    const j = lugar ? Number(lugar) - 1 : dir === 'arriba' ? i - 1 : dir === 'abajo' ? i + 1 : NaN;
+    if (i < 0 || !Number.isInteger(j)) return `/admin/productos#p-${id}`;
+    // Lo mueve y renumera (0, 1, 2…) para que no haya empates; solo guarda lo que cambió.
     const antes = new Map(lista.map((p) => [p.id, p.orden]));
-    [lista[i], lista[j]] = [lista[j]!, lista[i]!];
     await Promise.all(
-      lista
+      moverA(lista, i, j)
         .map((p, orden) => ({ id: p.id, orden }))
         .filter((p) => antes.get(p.id) !== p.orden)
         .map(async (p) => revisar(await supabase.from('productos').update({ orden: p.orden }).eq('id', p.id))),
@@ -63,11 +65,13 @@ function estadoDescuento(p: FilaProducto) {
   <div class="acciones mt-4!">
     <a href="/admin/productos/nuevo" class="btn btn-primario">Nuevo producto</a>
     <p class="ayuda">
-      Los <strong>destacados</strong> salen en el catálogo de la landing; todos los no ocultos salen en su categoría.
+      Los <strong>destacados</strong> salen en el catálogo de la landing; todos los no ocultos salen en su categoría. Para
+      ordenarlos, escribe el lugar de un producto (1 = primero) y presiona Enter, o usa las flechas.
     </p>
   </div>
 
   <div class="panel scroll">
+    <p id="orden-estado" class="ayuda mt-0!" role="status"></p>
     <table class="tabla">
       <thead>
         <tr>
@@ -79,12 +83,12 @@ function estadoDescuento(p: FilaProducto) {
           <th></th>
         </tr>
       </thead>
-      <tbody>
+      <tbody id="lista-productos">
         {
           productos.map((p, i) => {
             const descuento = estadoDescuento(p);
             return (
-              <tr id={`p-${p.id}`}>
+              <tr id={`p-${p.id}`} data-nombre={p.nombre}>
                 <td>
                   <img src={urlImagen(p.imagen.ruta)} alt="" class="miniatura" loading="lazy" />
                 </td>
@@ -123,8 +127,23 @@ function estadoDescuento(p: FilaProducto) {
                     </button>
                   </form>
                 </td>
-                <td>
-                  <form method="post" class="flex gap-1">
+                <td class="whitespace-nowrap">
+                  {/* Dos formularios: el del lugar no tiene botones, así Enter lo envía aunque la flecha ↑ esté deshabilitada. */}
+                  <form method="post" data-mover class="inline-block align-middle">
+                    <input type="hidden" name="accion" value="mover" />
+                    <input type="hidden" name="id" value={p.id} />
+                    <input
+                      name="lugar"
+                      value={i + 1}
+                      inputmode="numeric"
+                      pattern="[0-9]+"
+                      required
+                      aria-label={`Lugar de ${p.nombre} (de 1 a ${productos.length})`}
+                      title="Escribe el lugar y presiona Enter"
+                      class="mt-0! w-14! px-2! py-1! text-center"
+                    />
+                  </form>
+                  <form method="post" data-mover class="ml-1 inline-flex gap-1 align-middle">
                     <input type="hidden" name="accion" value="mover" />
                     <input type="hidden" name="id" value={p.id} />
                     <button name="dir" value="arriba" class="chip" disabled={i === 0} aria-label={`Subir ${p.nombre}`}>
@@ -166,3 +185,57 @@ function estadoDescuento(p: FilaProducto) {
     {productos.length === 0 && <p class="ayuda">Aún no hay productos.</p>}
   </div>
 </Admin>
+
+<script>
+  // Ordenar sin recargar ni perder el lugar en la página: el formulario se envía por fetch y solo se cambia la tabla con la
+  // que devuelve el servidor (la base manda). Los envíos van en fila: tres clics en ↑ suben tres lugares.
+  // Sin JS, los mismos formularios recargan la página como antes.
+  const estado = document.getElementById('orden-estado')!;
+  let cola = Promise.resolve();
+  // Enter en el campo dispara también «change»: el mismo lugar desde el mismo campo se envía una sola vez.
+  let ultimo: { form: HTMLFormElement; lugar: FormDataEntryValue | null } | undefined;
+
+  async function mover(datos: FormData, fila: string, boton?: string) {
+    let respuesta: Response | undefined;
+    try {
+      respuesta = await fetch(location.pathname, { method: 'POST', body: datos });
+      const html = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+      const nueva = html.getElementById('lista-productos') as HTMLTableSectionElement | null;
+      if (!respuesta.ok || !nueva) throw new Error('Sin tabla en la respuesta');
+      const enfocado = document.activeElement?.closest('tr')?.id === fila;
+      document.getElementById('lista-productos')!.replaceWith(nueva);
+      const movida = document.getElementById(fila)!;
+      const lugar = movida.querySelector<HTMLInputElement>('input[name="lugar"]')!;
+      // El foco vuelve al mismo control de la fila, ya en su nuevo lugar (si la flecha quedó deshabilitada, al campo).
+      if (enfocado) (movida.querySelector<HTMLButtonElement>(`button[value="${boton}"]:enabled`) ?? lugar).focus();
+      estado.textContent =
+        `«${movida.dataset.nombre}» quedó en el lugar ${lugar.value} de ${nueva.rows.length}.` +
+        (new URL(respuesta.url).searchParams.get('guardado') === 'tarde' ? ' El sitio público puede tardar hasta un día en mostrarlo.' : '');
+    } catch {
+      // Sin red o con la sesión vencida: la página completa muestra dónde quedó (o la pantalla para entrar).
+      if (respuesta?.redirected) location.assign(respuesta.url);
+      else location.reload();
+    }
+  }
+
+  document.addEventListener('submit', (e) => {
+    const form = e.target as HTMLFormElement;
+    if (!form.matches('[data-mover]')) return;
+    e.preventDefault();
+    // Los datos se toman al clic: para cuando le toque, la tabla ya pudo cambiar.
+    const datos = new FormData(form, e.submitter);
+    if (datos.has('lugar')) {
+      if (ultimo?.form === form && ultimo.lugar === datos.get('lugar')) return;
+      ultimo = { form, lugar: datos.get('lugar') };
+    }
+    const fila = form.closest('tr')!.id;
+    const boton = (e.submitter as HTMLButtonElement | null)?.value;
+    cola = cola.then(() => mover(datos, fila, boton));
+  });
+
+  // Escribir el lugar y salir del campo también lo mueve (Enter ya envía el formulario).
+  document.addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    if (input.name === 'lugar' && input.form?.matches('[data-mover]') && input.form.checkValidity()) input.form.requestSubmit();
+  });
+</script>

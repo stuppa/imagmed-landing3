@@ -9,6 +9,7 @@ import {
   grupos,
   gruposATexto,
   lineas,
+  moverA,
   pares,
   paresATexto,
   productosHero,
@@ -48,6 +49,14 @@ test('productosHero: los elegidos en su orden, sin los que ya no se muestran; si
   assert.deepEqual(ids(productosHero([], lista)), ['b']);
   assert.deepEqual(ids(productosHero(['borrado'], [{ id: 'a', destacado: false }])), ['a']);
   assert.deepEqual(productosHero([], []), []);
+});
+
+test('moverA: lleva un elemento a otro lugar, recorre los demás y acota el destino', () => {
+  assert.deepEqual(moverA(['a', 'b', 'c', 'd'], 3, 0), ['d', 'a', 'b', 'c']);
+  assert.deepEqual(moverA(['a', 'b', 'c', 'd'], 0, 2), ['b', 'c', 'a', 'd']);
+  assert.deepEqual(moverA(['a', 'b', 'c'], 1, 1), ['a', 'b', 'c']);
+  assert.deepEqual(moverA(['a', 'b', 'c'], 1, 99), ['a', 'c', 'b']);
+  assert.deepEqual(moverA(['a', 'b', 'c'], 1, -5), ['b', 'a', 'c']);
 });
 
 test('encuadreHero: un equipo alto va completo, al alto del recuadro 4:3; uno ancho o sin caja va como viene', () => {

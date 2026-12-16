@@ -1,5 +1,6 @@
 // Carga el contenido del sitio desde Supabase y lo deja listo para los componentes (Astro.locals.sitio).
 import type { APIContext } from 'astro';
+import { dangerouslyDeleteByTag } from '@vercel/functions';
 import type {
   Estado,
   FilaAjustes,
@@ -265,13 +266,19 @@ export async function prepararPagina(ctx: Pick<APIContext, 'locals' | 'cache' | 
   return sitio;
 }
 
-/** Para el admin, después de guardar: la siguiente visita regenera las páginas públicas. */
+/**
+ * Para el admin, después de guardar: borra del CDN las páginas públicas y la siguiente visita ya trae el cambio.
+ * Devuelve false si no se pudo: el cambio se verá al expirar la caché (máx. 24 h).
+ */
 export async function invalidarSitio(ctx: Pick<APIContext, 'cache'>) {
-  if (!ctx.cache.enabled) return;
+  if (!ctx.cache.enabled) return true;
   try {
-    await ctx.cache.invalidate({ tags: [TAG] });
+    // Borrar, no invalidar: ctx.cache.invalidate usa invalidateByTag, que todavía sirve la versión vieja a la primera
+    // visita mientras regenera en segundo plano. Así esa visita espera a la página nueva (el borrado tarda ~300 ms).
+    await dangerouslyDeleteByTag(TAG);
+    return true;
   } catch (e) {
-    // Lo guardado ya está en la base; en el peor caso el cambio se ve al expirar la caché (máx. 24 h).
-    console.error('No se pudo invalidar la caché del sitio', e);
+    console.error('No se pudo borrar la caché del sitio', e);
+    return false;
   }
 }

@@ -77,9 +77,18 @@ const resultado = await procesarFormulario(Astro, async (f, subidas) => {
 });
 if (resultado instanceof Response) return resultado;
 
-const productos = revisar(
-  await supabase.from('productos').select('id, nombre, estado').neq('estado', 'oculto').order('orden'),
-) as Pick<FilaProducto, 'id' | 'nombre' | 'estado'>[];
+const [productos, campanas] = (await Promise.all([
+  supabase.from('productos').select('id, nombre, estado').neq('estado', 'oculto').order('orden').then(revisar),
+  supabase.from('campanas').select('id, nombre, inicio, fin').then(revisar),
+])) as [Pick<FilaProducto, 'id' | 'nombre' | 'estado'>[], Pick<FilaCampana, 'id' | 'nombre' | 'inicio' | 'fin'>[]];
+// Las demás campañas, para que el navegador avise de un encime antes de enviar (con las fechas como en los campos).
+const otras = campanas
+  .filter((c) => c.id !== existente?.id)
+  .map((c) => ({ nombre: c.nombre, inicio: aFechaLocal(c.inicio), fin: aFechaLocal(c.fin), texto: `${formatoFecha(c.inicio)} → ${formatoFecha(c.fin)}` }));
+
+// Si el guardado falló, el navegador ya soltó el diseño que se había elegido: hay que decir cuál volver a elegir.
+const elegido = resultado ? enviado?.get('imagen') : null;
+const perdido = elegido instanceof File && elegido.size > 0 ? elegido.name : '';
 
 const campo = (nombre: keyof FilaCampana, defecto = '') =>
   enviado ? texto(enviado, nombre) : String(existente?.[nombre] ?? defecto);
@@ -100,7 +109,7 @@ const colores = existente?.imagen.colores;
 
 <Admin
   titulo={nueva ? 'Nueva campaña' : (existente?.nombre ?? 'Campaña')}
-  error={[resultado, resultado && enviado ? 'Si habías elegido una imagen nueva, vuelve a seleccionarla.' : ''].filter(Boolean).join(' ')}
+  error={[resultado, perdido && 'Vuelve a elegir el diseño de fondo: el navegador no lo conserva cuando el guardado falla.'].filter(Boolean).join(' ')}
 >
   <p class="mt-2">
     <a href="/admin/hero" class="enlace">← Hero y campañas</a>
@@ -116,7 +125,7 @@ const colores = existente?.imagen.colores;
     }
   </p>
 
-  <form method="post" enctype="multipart/form-data">
+  <form method="post" enctype="multipart/form-data" data-otras={JSON.stringify(otras)}>
     <section class="panel">
       <h2>Cuándo</h2>
       <div class="rejilla">
@@ -145,6 +154,7 @@ const colores = existente?.imagen.colores;
           <label>
             {existente ? 'Reemplazar diseño' : 'Diseño de la campaña'}
             <input type="file" name="imagen" accept="image/png,image/jpeg,image/webp,image/avif" required={!existente} />
+            {perdido && <span class="aviso aviso-error mt-2! block">No se guardó «{perdido}»: vuelve a elegirlo.</span>}
             <p class="ayuda">
               JPG o PNG horizontal de <strong>1920×1080 px</strong> (16:9; mínimo 1600 px de ancho). Máximo 4 MB. Cubre todo el hero y
               encima van el título, los botones y los productos que rotan: usa colores, texturas o ilustraciones, y escribe la
@@ -200,7 +210,10 @@ const colores = existente?.imagen.colores;
               ))
             }
           </select>
-          <p class="ayuda">Al dar clic, el formulario ya trae este producto elegido.</p>
+          <p class="ayuda">
+            El botón principal abre WhatsApp con un mensaje que ya nombra este producto, y el secundario abre el formulario de demo
+            con él elegido. Sin número de WhatsApp en «Contacto y FAQ», el principal también lleva al formulario.
+          </p>
         </label>
         <label class="ancho">
           Título
@@ -237,6 +250,27 @@ const colores = existente?.imagen.colores;
     )
   }
 </Admin>
+
+<script>
+  // Las fechas se revisan aquí antes de enviar (el servidor las vuelve a revisar): un error de fechas ya no hace perder el
+  // diseño elegido, que el navegador suelta cuando la página regresa con el error.
+  const form = document.querySelector<HTMLFormElement>('form[data-otras]');
+  if (form) {
+    const otras: { nombre: string; inicio: string; fin: string; texto: string }[] = JSON.parse(form.dataset.otras ?? '[]');
+    const inicio = form.querySelector<HTMLInputElement>('input[name="inicio"]')!;
+    const fin = form.querySelector<HTMLInputElement>('input[name="fin"]')!;
+    const revisarFechas = () => {
+      // «AAAA-MM-DDTHH:MM» en hora del centro de México, igual que las de `otras`: como texto se ordenan bien.
+      const alReves = Boolean(inicio.value && fin.value && fin.value <= inicio.value);
+      fin.setCustomValidity(alReves ? 'El fin debe ser después del inicio.' : '');
+      const encimada = inicio.value && fin.value && !alReves ? otras.find((o) => inicio.value < o.fin && o.inicio < fin.value) : undefined;
+      inicio.setCustomValidity(encimada ? `Se encima con «${encimada.nombre}» (${encimada.texto}). Ajusta las fechas.` : '');
+    };
+    inicio.addEventListener('input', revisarFechas);
+    fin.addEventListener('input', revisarFechas);
+    revisarFechas();
+  }
+</script>
 
 <style>
   /* Colores que se sacaron del diseño. */

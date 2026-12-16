@@ -3,7 +3,9 @@ import Icono from './Icono.astro';
 import { confianza } from '../data/confianza';
 
 const { lineas, certificaciones, cifras } = confianza;
-const marcas = Astro.locals.sitio.marcas.length;
+// Solo las marcas con algún producto a la vista (publicado o agotado, en una categoría visible): una marca dada de alta
+// sin productos no cuenta.
+const marcas = new Set(Astro.locals.sitio.productos.map((p) => p.marca).filter(Boolean)).size;
 const frase = marcas ? confianza.frase(marcas) : '';
 const hayDatos = Boolean(frase || lineas || certificaciones.length || cifras.length);
 ---

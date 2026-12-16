@@ -1,8 +1,9 @@
 // Barra de confianza bajo el hero. Cada elemento vacío no se renderiza.
+import { conteo } from '../lib/contenido';
 
 export const confianza = {
-  // El número es el de marcas dadas de alta en el admin (las mismas de la sección de marcas).
-  frase: (marcas: number) => `Distribuidor autorizado de ${marcas} marcas`,
+  // El número es el de marcas con al menos un producto a la vista en el sitio (Confianza.astro).
+  frase: (marcas: number) => `Distribuidor autorizado de ${conteo(marcas, 'marca')}`,
   lineas: 'Ultrasonido, rayos X, tomografía y densitometría',
   // TODO: confirmar con el cliente. Solo certificaciones vigentes y comprobables, p. ej. ['Nombre de la certificación'].
   certificaciones: [] as string[],

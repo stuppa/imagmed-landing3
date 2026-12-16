@@ -79,7 +79,9 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
       {
         guardado && (
           <p class="aviso aviso-ok" role="status">
-            Guardado. El sitio público se actualiza en unos segundos.
+            {Astro.url.searchParams.get('guardado') === 'tarde'
+              ? 'Guardado, pero el sitio público puede tardar hasta un día en mostrarlo.'
+              : 'Guardado. El sitio público ya muestra el cambio.'}
           </p>
         )
       }
@@ -223,9 +225,13 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     border-color: #b42318;
     color: #b42318;
   }
-  .admin .btn-peligro:hover {
+  .admin .btn-peligro:enabled:hover {
     background: #b42318;
     color: #fff;
+  }
+  .admin :is(.btn, .chip):disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
   .admin .acciones {
     display: flex;
