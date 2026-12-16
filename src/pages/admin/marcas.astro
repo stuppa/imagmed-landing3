@@ -1,17 +1,25 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 import { borrarImagenes, casilla, ErrorAdmin, procesarFormulario, revisar, subirImagen, texto } from '../../lib/admin';
-import { tamanoLogo } from '../../lib/contenido';
+import { conteo, tamanoLogo } from '../../lib/contenido';
 import { urlImagen } from '../../lib/supabase';
 import type { FilaMarca } from '../../lib/sitio';
 
 const supabase = Astro.locals.supabase;
-const marcas = revisar(await supabase.from('marcas').select('*').order('orden').order('nombre')) as FilaMarca[];
+const [marcas, productos] = (await Promise.all([
+  supabase.from('marcas').select('*').order('orden').order('nombre').then(revisar),
+  supabase.from('productos').select('marca_id').then(revisar),
+])) as [FilaMarca[], { marca_id: string | null }[]];
+const cuantos = (id: string) => productos.filter((p) => p.marca_id === id).length;
 
 const resultado = await procesarFormulario(Astro, async (f, subidas) => {
   const id = texto(f, 'id');
   const anterior = marcas.find((m) => m.id === id);
   if (texto(f, 'accion') === 'borrar') {
+    // La base también lo impide; aquí con un mensaje que dice cuántos productos la usan.
+    if (cuantos(id)) {
+      throw new ErrorAdmin(`No se puede borrar «${anterior?.nombre}»: tiene ${conteo(cuantos(id), 'producto')}. Cámbialos de marca o bórralos antes.`);
+    }
     revisar(await supabase.from('marcas').delete().eq('id', id));
     await borrarImagenes(supabase, [anterior?.logo?.ruta]);
     return;
@@ -76,9 +84,20 @@ const AYUDA_LOGO =
         </div>
         <div class="acciones ancho mt-0!">
           <button name="accion" value="guardar" class="btn btn-primario">Guardar</button>
-          <button name="accion" value="borrar" class="btn btn-peligro" onclick="return confirm('¿Borrar esta marca?')">
+          <button
+            name="accion"
+            value="borrar"
+            class="btn btn-peligro"
+            disabled={cuantos(m.id) > 0}
+            onclick="return confirm('¿Borrar esta marca?')"
+          >
             Borrar
           </button>
+          {cuantos(m.id) > 0 && (
+            <p class="ayuda mt-0!">
+              No se puede borrar: tiene {conteo(cuantos(m.id), 'producto')}. Cámbialos de marca o bórralos antes.
+            </p>
+          )}
         </div>
       </form>
     ))
