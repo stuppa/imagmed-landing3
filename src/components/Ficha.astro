@@ -85,7 +85,7 @@ const cta = equipo.agotado ? seccionCatalogo.ctaAgotado : seccionCatalogo.cta;
           <div class="mt-8 flex flex-wrap gap-2.5">
             <span class="inline-flex items-center gap-2 rounded-full border border-marca/30 bg-marca/10 px-3.5 py-1.5 text-xs font-medium text-marca-claro">
               <Icono nombre="check" class="size-3.5 flex-none" />
-              Garantía Formal Imagmed
+              {equipo.garantia ? `Garantía: ${equipo.garantia}` : 'Garantía Formal Imagmed'}
             </span>
             <span class="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/80 px-3.5 py-1.5 text-xs font-medium text-slate-300">
               <Icono nombre="check" class="size-3.5 text-marca-claro flex-none" />

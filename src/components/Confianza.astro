@@ -2,7 +2,9 @@
 import Icono from './Icono.astro';
 import { confianza } from '../data/confianza';
 
-const { frase, lineas, certificaciones, cifras } = confianza;
+const { lineas, certificaciones, cifras } = confianza;
+const marcas = Astro.locals.sitio.marcas.length;
+const frase = marcas ? confianza.frase(marcas) : '';
 const hayDatos = Boolean(frase || lineas || certificaciones.length || cifras.length);
 ---
 
@@ -66,22 +68,32 @@ const hayDatos = Boolean(frase || lineas || certificaciones.length || cifras.len
     font-weight: 600;
     letter-spacing: 0;
     color: #fff;
+    white-space: nowrap;
+    flex: none;
   }
+  /* Tableta: 2 × 2. */
   @media (width >= 48rem) {
     .barra {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem 3rem;
+    }
+  }
+  /* Escritorio: todos en una fila; si no caben, el texto (nunca la cifra) se parte en dos renglones. */
+  @media (width >= 64rem) {
+    .barra {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 1rem 4rem;
-      overflow: hidden; /* recorta el divisor del primer elemento de cada renglón cuando la barra se parte */
+      justify-content: space-between;
+      gap: 2.5rem;
     }
     .barra li {
       position: relative;
+      min-width: 0;
+      text-wrap: balance;
     }
-    .barra li::before {
+    .barra li + li::before {
       content: '';
       position: absolute;
-      inset: 0 auto 0 -2rem;
+      inset: 0 auto 0 -1.25rem;
       border-left: 1px solid var(--linea);
     }
   }

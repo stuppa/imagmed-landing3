@@ -90,6 +90,8 @@ export const productos = pgTable(
     tecnologias_titulo: text().notNull().default(''),
     tecnologias_texto: text().notNull().default(''),
     especificaciones_detalladas: jsonb().$type<Grupo[]>().notNull().default([]),
+    // Plazo en la ficha («2 años»); vacío = la insignia genérica «Garantía Formal Imagmed».
+    garantia: text().notNull().default(''),
     accesorios_titulo: text().notNull().default('Transductores compatibles'),
     accesorios: jsonb().$type<Accesorio[]>().notNull().default([]),
     estado: estadoProducto().notNull().default('oculto'),

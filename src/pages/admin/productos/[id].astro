@@ -93,6 +93,7 @@ const resultado = await procesarFormulario(Astro, async (f, subidas) => {
     tecnologias_titulo: texto(f, 'tecnologias_titulo'),
     tecnologias_texto: texto(f, 'tecnologias_texto'),
     especificaciones_detalladas: grupos(texto(f, 'especificaciones_detalladas')),
+    garantia: texto(f, 'garantia'),
     accesorios,
     estado: ESTADOS.some((e) => e.valor === estado) ? estado : 'oculto',
     destacado: casilla(f, 'destacado'),
@@ -135,6 +136,7 @@ const v = enviado
       marca_id: texto(enviado, 'marca_id'),
       subtitulo: texto(enviado, 'subtitulo'),
       descripcion: texto(enviado, 'descripcion'),
+      garantia: texto(enviado, 'garantia'),
       imagen_alt: texto(enviado, 'imagen_alt'),
       especificaciones: texto(enviado, 'especificaciones'),
       especialidades: texto(enviado, 'especialidades'),
@@ -163,6 +165,7 @@ const v = enviado
       marca_id: existente?.marca_id ?? '',
       subtitulo: existente?.subtitulo ?? '',
       descripcion: existente?.descripcion ?? '',
+      garantia: existente?.garantia ?? '',
       imagen_alt: existente?.imagen_alt ?? '',
       especificaciones: (existente?.especificaciones ?? []).join('\n'),
       especialidades: (existente?.especialidades ?? []).join('\n'),
@@ -334,6 +337,11 @@ const nombreCompleto = [marcas.find((m) => m.id === v.marca_id)?.nombre, v.nombr
         <label>
           Descripción
           <textarea name="descripcion" rows="5">{v.descripcion}</textarea>
+        </label>
+        <label>
+          Garantía
+          <input name="garantia" value={v.garantia} maxlength="60" placeholder="2 años" />
+          <p class="ayuda">Se ve en la ficha como «Garantía: 2 años». Vacío = «Garantía Formal Imagmed».</p>
         </label>
       </div>
     </section>

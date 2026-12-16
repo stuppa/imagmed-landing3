@@ -352,6 +352,8 @@ const textos = JSON.stringify({
 </style>
 
 <script>
+  import { conteo, mesesRetorno } from '../lib/calculadora';
+
   type Clave = 'estudios' | 'precio' | 'dias';
   type Textos = {
     controles: Record<Clave, { etiqueta: string; prefijo: string; unidad: [string, string] | null }>;
@@ -423,13 +425,12 @@ const textos = JSON.stringify({
         el.textContent = formato(hasta);
         return;
       }
-      const desde = e.mostrado;
+      const desde = Math.max(0, e.mostrado) || 0; // nunca desde un negativo ni NaN
       const inicio = performance.now();
       const paso = (ahora: number) => {
-        const k = Math.min(1, (ahora - inicio) / 400);
-        e.mostrado = k < 1 ? desde + (hasta - desde) * (1 - (1 - k) ** 3) : hasta;
+        e.mostrado = conteo(desde, hasta, ahora - inicio);
         el.textContent = formato(e.mostrado);
-        if (k < 1) e.raf = requestAnimationFrame(paso);
+        if (e.mostrado !== hasta) e.raf = requestAnimationFrame(paso);
       };
       e.raf = requestAnimationFrame(paso);
     };
@@ -450,7 +451,8 @@ const textos = JSON.stringify({
       const v = { estudios: leer('estudios'), precio: leer('precio'), dias: leer('dias') };
       const inversion = leer('inversion');
       const ingreso = v.estudios * v.precio * v.dias;
-      const meses = inversion > 0 && ingreso > 0 ? inversion / ingreso : 0;
+      // Inválido = fuera de rango, con decimales o ilegible (p. ej. un «-» a medio teclear); vacío = 0.
+      const meses = mesesRetorno(inversion, ingreso, form.checkValidity()) ?? 0;
 
       animar(ingresoEl, ingreso, fmtPesos, animado);
       formulaEl.textContent = claves.map((c) => textoControl(c, v[c])).join(' × ');
