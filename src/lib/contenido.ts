@@ -23,6 +23,14 @@ export function productosHero<T extends { id: string; destacado: boolean }>(ids:
   return elegidos.length ? elegidos : [...lista.filter((p) => p.destacado), ...lista].slice(0, 1);
 }
 
+/** Copia de la lista con el elemento de `desde` en el lugar `hasta` (acotado a la lista); los demás conservan su orden. */
+export function moverA<T>(lista: T[], desde: number, hasta: number): T[] {
+  const nueva = [...lista];
+  const [elemento] = nueva.splice(desde, 1);
+  nueva.splice(Math.max(0, Math.min(hasta, nueva.length)), 0, elemento!);
+  return nueva;
+}
+
 /** Rectángulo en píxeles de una imagen. */
 export interface Caja {
   x: number;
