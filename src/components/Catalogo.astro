@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import Encabezado from './Encabezado.astro';
 import Icono from './Icono.astro';
 import { productos, seccionCatalogo as s } from '../data/sitio';
-import { cotizar } from '../data/contacto';
+import { cotizarProducto } from '../data/contacto';
 
 const { destacados, contacto } = Astro.locals.sitio;
 ---
@@ -62,7 +62,7 @@ const { destacados, contacto } = Astro.locals.sitio;
                       <span>{s.verDetalle}</span>
                       <Icono nombre="flecha" class="size-3.5" />
                     </a>
-                    <a {...cotizar(contacto, e.nombreCompleto)} class="btn btn-primario btn-chico z-10">
+                    <a {...cotizarProducto(contacto, e)} class="btn btn-primario btn-chico z-10">
                       {e.agotado ? s.ctaAgotado : s.cta}
                     </a>
                   </div>

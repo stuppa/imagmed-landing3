@@ -20,6 +20,9 @@ export const whatsappUrl = (c: Contacto, mensaje = c.whatsappMensaje) =>
 export const mensajeEquipo = (equipo: string) =>
   `Hola IMAGMED NACIONAL, requiero información y cotización formal para el equipo ${equipo}.`;
 
+export const mensajeDisponibilidad = (equipo: string) =>
+  `Hola IMAGMED NACIONAL, quiero consultar la disponibilidad del equipo ${equipo}, que aparece como agotado.`;
+
 // Atributos de los botones «Cotizar»: abren el WhatsApp de Imagmed con el equipo en el mensaje (o el mensaje del admin si
 // no hay equipo). Sin número de WhatsApp en el admin regresan al formulario, como antes.
 export const cotizar = (c: Contacto, equipo?: string, mensaje = equipo ? mensajeEquipo(equipo) : c.whatsappMensaje) => {
@@ -28,6 +31,10 @@ export const cotizar = (c: Contacto, equipo?: string, mensaje = equipo ? mensaje
     ? { href: wa, target: '_blank', rel: 'noopener' }
     : { href: '#contacto', 'data-solicitud': 'Cotización', 'data-equipo': equipo };
 };
+
+/** «Cotizar» de un producto; si está agotado, su botón («Consultar disponibilidad») pregunta por disponibilidad. */
+export const cotizarProducto = (c: Contacto, p: { nombreCompleto: string; agotado: boolean }) =>
+  cotizar(c, p.nombreCompleto, p.agotado ? mensajeDisponibilidad(p.nombreCompleto) : undefined);
 
 export const telefonoUrl = (c: Contacto) =>
   c.telefono ? `tel:+52${c.telefono.replace(/\D/g, '').slice(-10)}` : '';
