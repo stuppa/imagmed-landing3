@@ -79,7 +79,9 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
       {
         guardado && (
           <p class="aviso aviso-ok" role="status">
-            Guardado. El sitio público se actualiza en unos segundos.
+            {Astro.url.searchParams.get('guardado') === 'tarde'
+              ? 'Guardado, pero el sitio público puede tardar hasta un día en mostrarlo.'
+              : 'Guardado. El sitio público ya muestra el cambio.'}
           </p>
         )
       }

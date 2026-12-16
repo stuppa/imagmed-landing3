@@ -38,9 +38,10 @@ export async function procesarFormulario(
   if (ctx.request.method !== 'POST') return '';
   const subidas: string[] = [];
   try {
-    const destino = await accion(await ctx.request.formData(), subidas);
-    await invalidarSitio(ctx);
-    return ctx.redirect(destino ?? `${ctx.url.pathname}?guardado`, 303);
+    const destino = new URL((await accion(await ctx.request.formData(), subidas)) ?? `${ctx.url.pathname}?guardado`, ctx.url);
+    // Si no se pudo borrar la caché, el aviso no promete que el sitio ya cambió.
+    if (!(await invalidarSitio(ctx)) && destino.searchParams.has('guardado')) destino.searchParams.set('guardado', 'tarde');
+    return ctx.redirect(destino.pathname + destino.search + destino.hash, 303);
   } catch (e) {
     await borrarImagenes(ctx.locals.supabase, subidas);
     if (e instanceof ErrorAdmin) return e.message;
