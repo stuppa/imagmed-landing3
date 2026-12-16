@@ -43,6 +43,14 @@ export const catalogoCompleto = {
   contacto: 'Cotiza tu equipo con *Imagmed*.',
 };
 
+// Página de una categoría que aún no tiene productos (/productos/[slug]).
+export const categoriaVacia = {
+  titulo: 'Pronto agregaremos equipos en esta categoría.',
+  texto: 'Mientras tanto, escríbenos y te cotizamos el equipo que necesitas.',
+  whatsapp: 'Cotizar por WhatsApp',
+  cotizar: 'Solicitar cotización',
+};
+
 export const encabezado = {
   cta: 'Cotiza ahora',
   ctaCorto: 'Cotizar',
