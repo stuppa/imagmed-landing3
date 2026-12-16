@@ -1,7 +1,7 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 import { casilla, ErrorAdmin, procesarFormulario, revisar, texto } from '../../lib/admin';
-import { slugificar } from '../../lib/contenido';
+import { conteo, slugificar } from '../../lib/contenido';
 import type { FilaCategoria } from '../../lib/sitio';
 
 const supabase = Astro.locals.supabase;
@@ -63,7 +63,7 @@ const siguiente = Math.max(-1, ...categorias.map((c) => c.orden)) + 1;
             <input type="checkbox" name="visible" checked={c.visible} />
             Visible en el menú
           </label>
-          <span class="chip">{cuantos(c.id)} productos</span>
+          <span class="chip">{conteo(cuantos(c.id), 'producto')}</span>
         </div>
         <div class="acciones ancho mt-0!">
           <button name="accion" value="guardar" class="btn btn-primario">Guardar</button>

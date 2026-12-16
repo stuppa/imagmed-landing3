@@ -202,6 +202,9 @@ export const aFechaLocal = (fecha: Date | string | null | undefined) =>
 export const formatoFecha = (fecha: Date | string) =>
   new Date(fecha).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'medium', timeStyle: 'short' });
 
+/** «1 producto», «3 productos»: singular solo con 1. */
+export const conteo = (n: number, palabra: string) => `${n} ${n === 1 ? palabra : `${palabra}s`}`;
+
 export const slugificar = (texto: string) =>
   texto
     .normalize('NFD')
