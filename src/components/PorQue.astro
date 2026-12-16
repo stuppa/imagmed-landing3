@@ -32,7 +32,8 @@ const {
       invertido ? 'lg:grid-cols-[auto_1fr]' : 'lg:grid-cols-[1fr_auto]',
     ]}
   >
-    <div class:list={[invertido && 'lg:order-2']}>
+    {/* min-w-0: sin él, el carrusel de reels ensancha la columna a lo que miden los tres y la página se desplaza a lo ancho. */}
+    <div class:list={['min-w-0', invertido && 'lg:order-2']}>
       <div data-reveal>
         <Encabezado etiqueta={s.etiqueta} titulo={s.titulo} id={`titulo-${id}`}>
           <p class="texto-suave mt-5 max-w-md">{s.texto}</p>
