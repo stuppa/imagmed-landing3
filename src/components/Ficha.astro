@@ -104,7 +104,8 @@ const cta = equipo.agotado ? seccionCatalogo.ctaAgotado : seccionCatalogo.cta;
               <span>{cta}</span>
             </a>
 
-            {waUrl && (
+            {/* Agotado: «Consultar disponibilidad» ya abre WhatsApp; un segundo botón al mismo chat sobra. */}
+            {waUrl && !equipo.agotado && (
               <a href={waUrl} target="_blank" rel="noopener" class="btn btn-contorno min-h-[3.25rem] px-6 text-base">
                 <Icono nombre="whatsapp" class="size-5 text-emerald-400" />
                 <span>Consultar por WhatsApp</span>
