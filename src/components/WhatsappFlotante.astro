@@ -38,10 +38,13 @@ const wa = whatsappUrl(Astro.locals.sitio.contacto);
 
 <style>
   .flotante {
+    /* En la ficha sube sobre la barra fija de «Cotizar ahora» (la mide Ficha.astro); en las demás páginas no se mueve. */
+    transform: translateY(calc(-1 * var(--alto-barra, 0px)));
     transition:
       background-color 0.2s ease,
       opacity 0.25s ease,
       translate 0.25s ease,
+      transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
       visibility 0.25s;
   }
   .flotante.oculto {
