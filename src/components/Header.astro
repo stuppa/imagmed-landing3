@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Icono from './Icono.astro';
-import wordmark from '../assets/marca/imagmed-wordmark.png';
+import wordmark from '../assets/marca/imagmed-wordmark-degradado.png';
 import { encabezado, navegacion, productos, sitio } from '../data/sitio';
 import { cotizar, whatsappUrl } from '../data/contacto';
 
@@ -9,7 +9,7 @@ const { categorias, contacto, productos: equipos } = Astro.locals.sitio;
 const wa = whatsappUrl(contacto);
 ---
 
-<header class="oscuro fixed inset-x-0 top-0 z-50 border-b border-(--linea) bg-negro lg:bg-negro/85 lg:backdrop-blur-md">
+<header class="oscuro fixed inset-x-0 top-0 z-50 border-b border-(--linea) linea-marca bg-negro lg:bg-negro/85 lg:backdrop-blur-md">
   <div class="contenedor flex h-16 items-center gap-3 lg:gap-6 xl:gap-8">
     <a href="/#inicio" class="logo mr-auto shrink-0 lg:mr-0">
       <Image

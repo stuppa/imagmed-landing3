@@ -13,6 +13,8 @@ const partes = Astro.props.texto
 {
   partes.map((tramo, i) => {
     const html = tramo.map((t) => (typeof t === 'string' ? t : <span class="palabra" style={`--p: ${t.n}`}>{t.palabra}</span>));
-    return i % 2 ? <em>{html}</em> : html;
+    // El <em> lleva el turno de su primera palabra: en los títulos entra completo (global.css).
+    const primera = tramo.find((t): t is { palabra: string; n: number } => typeof t !== 'string');
+    return i % 2 ? <em style={primera && `--p: ${primera.n}`}>{html}</em> : html;
   })
 }

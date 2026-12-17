@@ -38,7 +38,7 @@ const preseleccion = campana?.producto ?? undefined;
 
 <section
   id="inicio"
-  class:list={['relative isolate overflow-clip pt-28 pb-14 md:pt-32 lg:pt-36 lg:pb-24', !claro && 'oscuro', campana && 'con-campana', claro && 'claro']}
+  class:list={['relative isolate overflow-clip pt-28 pb-14 md:pt-32 lg:pt-36 lg:pb-24', !claro && 'oscuro', campana ? 'con-campana' : 'degradado-marca', claro && 'claro']}
   style={pintura || undefined}
   aria-labelledby="titulo-hero"
 >
@@ -317,7 +317,11 @@ const preseleccion = campana?.producto ?? undefined;
      lea encima de cualquier diseño. En celular (texto arriba, productos al centro, botones abajo) el velo va de arriba
      abajo; en escritorio, de izquierda a derecha. El recorte lo hace object-fit: en celular se ve el centro. */
   .con-campana {
-    --velo: 3 6 13; /* --color-negro */
+    --velo: 3 6 13; /* casi negro: oscurece cualquier diseño sin teñirlo de azul */
+    /* La frase destacada del título, en el acento del diseño y no en el degradado de la marca. */
+    --em-desde: var(--acento, var(--color-marca));
+    --em-hasta: var(--acento, var(--color-marca));
+    --acento-fin: var(--acento, var(--color-marca)); /* las escuadras, igual */
   }
   .con-campana.claro {
     --velo: 255 255 255;
