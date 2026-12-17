@@ -82,6 +82,8 @@ const jsonLd = {
     <meta name="twitter:card" content="summary_large_image" />
 
     <Font cssVariable="--font-source-sans" preload />
+    {/* Sin preload: solo la usa el logo de Founder, al final del pie. */}
+    <Font cssVariable="--font-bebas" />
     <script is:inline>document.documentElement.classList.add('js');</script>
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
   </head>
