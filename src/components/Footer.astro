@@ -2,6 +2,8 @@
 import { Image } from 'astro:assets';
 import WhatsappFlotante from './WhatsappFlotante.astro';
 import wordmark from '../assets/marca/imagmed-wordmark-degradado.png';
+// El logo de Founder tal cual está en el pie de founder.com.mx (capturado de ahí: se arma con Bebas Neue, que este sitio no carga).
+import founderLogo from '../assets/marca/founder-logo.png';
 import { logoMindray, pie, redes, sitio } from '../data/sitio';
 import { whatsappUrl } from '../data/contacto';
 
@@ -52,6 +54,21 @@ const conFlotante = Boolean(whatsappUrl(contacto));
         {pie.aviso}
       </a>
     </div>
+  </div>
+  <div class="contenedor mt-8 flex border-t border-(--linea) pt-4 md:justify-end">
+    <a
+      href="https://founder.com.mx"
+      target="_blank"
+      rel="noopener"
+      class="texto-suave inline-flex min-h-11 items-center gap-3 text-sm hover:text-white"
+    >
+      Hecha por
+      {/* Imagotipo del encabezado de founder.com.mx: cuadrícula de 3 × 3 en escalera. Aquí en el color del texto. */}
+      <svg viewBox="0 0 3 3" class="size-5 flex-none" fill="currentColor" aria-hidden="true">
+        <path d="M0 0h3v1H2v1H1v1H0z" />
+      </svg>
+      <Image src={founderLogo} alt="Founder" width={88} densities={[1, 2, 3]} quality={90} class="h-auto w-[88px]" />
+    </a>
   </div>
   <WhatsappFlotante />
 </footer>
