@@ -62,6 +62,16 @@ export default defineConfig({
         ],
       },
     },
+    {
+      // Solo para el logo de Founder en el pie (Founder.astro): el mismo archivo latin que usa founder.com.mx (8.6 KB).
+      provider: fontProviders.local(),
+      name: 'Bebas Neue',
+      cssVariable: '--font-bebas',
+      fallbacks: ['sans-serif'],
+      options: {
+        variants: [{ src: ['./src/assets/fuentes/bebas-neue-latin.woff2'], weight: '400', style: 'normal' }],
+      },
+    },
   ],
   vite: {
     plugins: [tailwindcss()],

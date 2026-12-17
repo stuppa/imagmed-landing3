@@ -1,0 +1,249 @@
+---
+// Crédito «Hecha por Founder» con el imagotipo (encabezado de founder.com.mx) y el logo (su pie), con sus mismas
+// animaciones: el imagotipo parpadea cuadro por cuadro y el logo es un tablero de aeropuerto. Se mueven al aparecer en
+// pantalla y al pasar el cursor. El HTML ya trae el logo armado: sin JS o con movimiento reducido se ve quieto.
+interface Props {
+  class?: string;
+}
+const { class: clase } = Astro.props;
+// La escalera de 3 × 3 del imagotipo, fila por fila.
+const ESCALERA = [1, 1, 1, 1, 1, 0, 1, 0, 0];
+const LETRAS = [...'FOUNDER'];
+---
+
+<a
+  href="https://founder.com.mx"
+  target="_blank"
+  rel="noopener"
+  aria-label="Hecha por Founder"
+  class:list={['founder texto-suave inline-flex min-h-11 items-center gap-3 text-sm hover:text-white', clase]}
+  data-founder
+>
+  Hecha por
+  <span class="imagotipo" aria-hidden="true">
+    {ESCALERA.map((on) => <span class="celda" data-on={on} data-estado={on ? 'lleno' : 'vacio'}><span class="aleta" /></span>)}
+  </span>
+  <span class="letrero" aria-hidden="true">
+    {
+      LETRAS.map((l) => (
+        <span class="ficha" data-letra={l}>
+          <span class="mitad arriba"><span>{l}</span></span>
+          <span class="mitad abajo"><span>{l}</span></span>
+          <span class="mitad arriba aleta"><span>{l}</span></span>
+        </span>
+      ))
+    }
+  </span>
+</a>
+
+<style>
+  /* Medidas y colores tal cual founder.com.mx; aquí el imagotipo mide 24 px como en su encabezado y las fichas lo mismo de alto. */
+  .imagotipo {
+    display: grid;
+    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    perspective: 1000px;
+    color: #fff;
+  }
+  .celda {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--c);
+    transform-style: preserve-3d;
+    transition: background-color 0.15s ease;
+  }
+  .celda[data-estado='lleno'] {
+    --c: currentColor;
+  }
+  .celda[data-estado='vacio'] {
+    --c: transparent;
+  }
+  .celda[data-estado='medio'] {
+    --c: color-mix(in oklab, currentColor 40%, transparent);
+  }
+  .celda .aleta {
+    position: absolute;
+    inset: 0 0 50%;
+    transform-origin: bottom;
+    background-color: var(--c);
+    backface-visibility: hidden;
+  }
+
+  .letrero {
+    display: inline-flex;
+    flex: none;
+    gap: 0.04em;
+    align-items: center;
+    font-family: var(--font-bebas);
+    font-size: calc(1.5rem / 1.05); /* la ficha mide 1.05em: 24 px, como el imagotipo */
+    perspective: 1000px;
+  }
+  /* Asentada: negra con letra blanca. Mientras gira: blanca con letra negra. */
+  .ficha {
+    --fondo: #000;
+    --tinta: #fff;
+    position: relative;
+    overflow: hidden;
+    width: 0.65em;
+    height: 1.05em;
+    background-color: var(--fondo);
+    transform-style: preserve-3d;
+    transition: background-color 0.15s ease;
+  }
+  .ficha.girando {
+    --fondo: #fff;
+    --tinta: #000;
+  }
+  .ficha::before {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    z-index: 10;
+    height: 1px;
+    background: rgb(0 0 0 / 0.2);
+    pointer-events: none;
+  }
+  .mitad {
+    position: absolute;
+    inset-inline: 0;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .mitad span {
+    display: block;
+    line-height: 1;
+    color: var(--tinta);
+    transition: color 0.15s ease;
+  }
+  .arriba {
+    top: 0;
+    bottom: 50%;
+    align-items: flex-end;
+  }
+  .arriba span {
+    translate: 0 0.553em;
+  }
+  .abajo {
+    top: 50%;
+    bottom: 0;
+    align-items: flex-start;
+  }
+  .abajo span {
+    translate: 0 -0.447em;
+  }
+  .ficha .aleta {
+    transform-origin: bottom;
+    background-color: var(--fondo);
+    backface-visibility: hidden;
+    transition: background-color 0.15s ease;
+  }
+</style>
+
+<script>
+  // Los mismos tiempos que founder.com.mx: un cambio cada 80 ms; la pieza i se asienta tras 8 + 3·i cambios y arranca
+  // con 0.15·i de retraso (el doble en la entrada). En el imagotipo el orden de cada cuadro se sortea en cada vuelta.
+  const CARACTERES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const ESTADOS = ['lleno', 'vacio', 'medio'];
+  const VELOCIDAD = 80;
+  const SUAVE = 'cubic-bezier(0.22, 0.61, 0.36, 1)';
+  const azar = <T,>(xs: ArrayLike<T>) => xs[Math.floor(Math.random() * xs.length)];
+
+  const voltear = (aleta: Element, retraso: number, duracion: number) =>
+    aleta.animate([{ transform: 'rotateX(-90deg)' }, { transform: 'none' }], {
+      duration: duracion,
+      delay: retraso,
+      easing: SUAVE,
+      fill: 'backwards',
+    });
+  const entrar = (pieza: Element, retraso: number, y: string) =>
+    pieza.animate([{ opacity: 0, transform: `translateY(${y})` }, { opacity: 1, transform: 'none' }], {
+      duration: 300,
+      delay: retraso,
+      easing: 'ease-out',
+      fill: 'backwards',
+    });
+
+  // Cada pieza: cambia al azar cada 80 ms y a los `pasos` cambios queda en su valor final.
+  function girar(retraso: number, pasos: number, cambiar: () => void, asentar: () => void, relojes: number[]) {
+    relojes.push(
+      window.setTimeout(() => {
+        let n = 0;
+        const reloj = window.setInterval(() => {
+          if (n >= pasos) {
+            clearInterval(reloj);
+            asentar();
+            return;
+          }
+          cambiar();
+          n++;
+        }, VELOCIDAD);
+        relojes.push(reloj);
+      }, retraso),
+    );
+  }
+
+  function animar(credito: HTMLElement, entrada: boolean, relojes: number[]) {
+    relojes.splice(0).forEach((r) => (clearTimeout(r), clearInterval(r)));
+    const factor = entrada ? 800 : 400;
+
+    credito.querySelectorAll<HTMLElement>('.celda').forEach((celda) => {
+      const orden = Math.floor(Math.random() * 5);
+      const h = 0.15 * orden;
+      const final = celda.dataset.on === '1' ? 'lleno' : 'vacio';
+      const aleta = celda.firstElementChild!;
+      const pintar = (estado: string) => {
+        celda.dataset.estado = estado;
+        voltear(aleta, 0, 120);
+      };
+      if (entrada) entrar(celda, h * 1000, '4px');
+      pintar(azar(ESTADOS));
+      girar(factor * h, 8 + 3 * orden, () => pintar(azar(ESTADOS)), () => pintar(final), relojes);
+    });
+
+    credito.querySelectorAll<HTMLElement>('.ficha').forEach((ficha, i) => {
+      const m = 0.15 * i;
+      const letras = ficha.querySelectorAll('.mitad > span');
+      const aleta = ficha.querySelector('.aleta')!;
+      const poner = (c: string) => letras.forEach((s) => (s.textContent = c));
+      if (entrada) entrar(ficha, m * 1000, '0.57em');
+      ficha.classList.add('girando');
+      poner(azar(CARACTERES));
+      voltear(aleta, (entrada ? m + 0.15 : 0.5 * m) * 1000, 250);
+      girar(
+        factor * m,
+        8 + 3 * i,
+        () => poner(azar(CARACTERES)),
+        () => {
+          poner(ficha.dataset.letra!);
+          ficha.classList.remove('girando');
+          voltear(aleta, 0.5 * m * 1000, 250);
+        },
+        relojes,
+      );
+    });
+  }
+
+  if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    for (const credito of document.querySelectorAll<HTMLElement>('[data-founder]')) {
+      const relojes: number[] = [];
+      // Entra al acercarse a la pantalla, una vez; luego otra vuelta al pasar el cursor (solo si el mouse se movió, no
+      // si el scroll lo puso debajo) o al llegar con el teclado.
+      const observador = new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting) return;
+          observador.disconnect();
+          animar(credito, true, relojes);
+        },
+        { rootMargin: '0px 0px 40px 0px' },
+      );
+      observador.observe(credito);
+      const otraVuelta = () => animar(credito, false, relojes);
+      credito.addEventListener('mouseenter', () => credito.addEventListener('mousemove', otraVuelta, { once: true }));
+      credito.addEventListener('mouseleave', () => credito.removeEventListener('mousemove', otraVuelta));
+      credito.addEventListener('focus', otraVuelta);
+    }
+  }
+</script>
