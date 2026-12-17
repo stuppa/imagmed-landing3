@@ -356,15 +356,16 @@ const cta = equipo.agotado ? seccionCatalogo.ctaAgotado : seccionCatalogo.cta;
   const cotizarSeccion = document.getElementById('cotizar');
 
   if (barra && cotizarSeccion) {
+    let visible = false;
     window.addEventListener('scroll', () => {
       const scrollPos = window.scrollY;
-      const cotizarPos = cotizarSeccion.offsetTop - 400;
-
-      if (scrollPos > 300 && scrollPos < cotizarPos) {
-        barra.classList.remove('translate-y-full');
-      } else {
-        barra.classList.add('translate-y-full');
-      }
+      const ahora = scrollPos > 300 && scrollPos < cotizarSeccion.offsetTop - 400;
+      if (ahora === visible) return;
+      visible = ahora;
+      barra.classList.toggle('translate-y-full', !visible);
+      // El botón flotante de WhatsApp (WhatsappFlotante) sube lo que mide la barra para no tapar «Cotizar ahora».
+      // ponytail: se mide al aparecer; si la barra cambia de alto estando visible (girar el celular), se corrige la siguiente vez que aparezca.
+      document.documentElement.style.setProperty('--alto-barra', visible ? `${barra.offsetHeight}px` : '0px');
     }, { passive: true });
   }
 </script>
