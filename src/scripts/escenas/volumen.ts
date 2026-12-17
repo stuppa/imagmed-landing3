@@ -40,7 +40,7 @@ const MINIMO = 1.8;
 // Colores en sRGB tal cual (el shader no convierte): --color-marca, --color-marca-claro y blanco.
 const PALETA = /* glsl */ `
   const vec3 MARCA = vec3(0.0, 0.4, 0.867);
-  const vec3 CLARO = vec3(0.3, 0.58, 0.907);
+  const vec3 CLARO = vec3(0.0, 0.714, 0.973);
   const vec3 BLANCO = vec3(1.0);
 `;
 
@@ -316,9 +316,9 @@ export const crear: CrearEscena = (renderer, contenedor) => {
       }
     `,
   });
-  const aristasMat = new LineBasicMaterial({ ...aditivo, color: 0x4d94e7, opacity: 0 });
-  const corteBorde = new LineBasicMaterial({ ...aditivo, color: 0x4d94e7, opacity: 0 });
-  const corteLineas = new LineBasicMaterial({ ...aditivo, color: 0x4d94e7, opacity: 0 });
+  const aristasMat = new LineBasicMaterial({ ...aditivo, color: 0x00b6f8, opacity: 0 });
+  const corteBorde = new LineBasicMaterial({ ...aditivo, color: 0x00b6f8, opacity: 0 });
+  const corteLineas = new LineBasicMaterial({ ...aditivo, color: 0x00b6f8, opacity: 0 });
 
   const volumen = new Group(); // pivote en el centro del volumen
   const contenido = new Group();

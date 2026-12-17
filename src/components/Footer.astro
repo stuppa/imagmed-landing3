@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import WhatsappFlotante from './WhatsappFlotante.astro';
-import wordmark from '../assets/marca/imagmed-wordmark.png';
+import wordmark from '../assets/marca/imagmed-wordmark-degradado.png';
 import { logoMindray, pie, redes, sitio } from '../data/sitio';
 import { whatsappUrl } from '../data/contacto';
 
@@ -10,7 +10,7 @@ const { contacto } = Astro.locals.sitio;
 const conFlotante = Boolean(whatsappUrl(contacto));
 ---
 
-<footer class:list={['oscuro border-t border-(--linea) pt-10 md:pb-10', conFlotante ? 'pb-28' : 'pb-10']}>
+<footer class:list={['oscuro degradado-marca border-t border-(--linea) linea-marca pt-10 md:pb-10', conFlotante ? 'pb-28' : 'pb-10']}>
   <div class="contenedor flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
     <div class="flex items-center gap-6">
       <Image

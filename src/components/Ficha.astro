@@ -51,7 +51,7 @@ const cta = equipo.agotado ? seccionCatalogo.ctaAgotado : seccionCatalogo.cta;
     </div>
 
     <!-- HERO DEL PRODUCTO -->
-    <section class="oscuro relative overflow-clip py-12 lg:py-20" aria-labelledby="titulo-equipo">
+    <section class="oscuro degradado-marca relative overflow-clip py-12 lg:py-20" aria-labelledby="titulo-equipo">
       <div class="contenedor grid gap-12 lg:grid-cols-12 lg:items-center">
         <!-- Columna de texto -->
         <div class="lg:col-span-7">
@@ -111,7 +111,7 @@ const cta = equipo.agotado ? seccionCatalogo.ctaAgotado : seccionCatalogo.cta;
 
         <!-- Columna Visual del Producto -->
         <div class="lg:col-span-5 relative">
-          <div class="tarjeta-visual relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-900/90 to-noche p-8 shadow-2xl">
+          <div class="tarjeta-visual relative overflow-hidden rounded-2xl border border-slate-800 bg-noche p-8 shadow-2xl">
             <!-- Marca de agua -->
             <span class="marca-agua-detalle" aria-hidden="true">{equipo.nombre}</span>
 
@@ -210,7 +210,7 @@ const cta = equipo.agotado ? seccionCatalogo.ctaAgotado : seccionCatalogo.cta;
 
     <!-- ESPECIFICACIONES TÉCNICAS DETALLADAS -->
     {equipo.especificacionesDetalladas.length > 0 && (
-      <section class="seccion bg-slate-900 oscuro border-t border-slate-800" aria-labelledby="titulo-specs">
+      <section class="seccion oscuro border-t border-(--linea)" aria-labelledby="titulo-specs">
         <div class="contenedor">
           <div class="max-w-2xl" data-reveal>
             <span class="etiqueta">Ficha Técnica</span>

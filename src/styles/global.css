@@ -2,13 +2,16 @@
 
 /* Tokens de marca. Un solo color de acento: --color-marca. */
 @theme {
-  --color-negro: #03060D;
-  --color-noche: #071226;
+  /* Los azules marinos de las piezas recientes de IMAGMED en Instagram (2026-12). «Negro» quedó como el marino más
+     profundo; antes eran casi negros (#03060D y #071226). */
+  --color-negro: #00112F;
+  --color-noche: #001A40;
   /* TODO: confirmar con el cliente el HEX oficial del azul de marca ([HEX] en el brief).
      #0066DD cumple AA con texto blanco (5.3:1) y sobre blanco roto (5.0:1); si cambia, revisa el contraste. */
   --color-marca: #0066DD;
-  /* El mismo azul, aclarado, para texto pequeño sobre fondos oscuros (6.5:1 sobre negro). */
-  --color-marca-claro: color-mix(in srgb, var(--color-marca) 70%, white);
+  /* El azul claro de las piezas de IMAGMED (la «M» de «MED» en su logo), para texto chico sobre lo oscuro: 8:1 sobre
+     negro y 5.3:1 sobre el final del degradado (#003273). Si cambia, actualiza también PALETA en escenas/volumen.ts. */
+  --color-marca-claro: #00B6F8;
   --color-roto: #F5F7FA;
   --color-tinta: #0B1220;
   --color-gris: #5B6676;
@@ -81,6 +84,18 @@
   }
 }
 
+/* Degradado de marca para lo oscuro, de lado a lado como en las piezas de IMAGMED: marino a la izquierda, más claro a la
+   derecha (#003273, la banda de «Entrega exitosa»). A 90° exactos, dos bandas oscuras seguidas empatan sin corte.
+   Las campañas del hero no lo usan. */
+@utility degradado-marca {
+  background-image: linear-gradient(90deg, var(--color-negro) 15%, var(--color-noche) 50%, #003273);
+}
+
+/* Orilla de una banda oscura: del tono tenue de siempre a celeste, como el marco de «Entrega exitosa». */
+@utility linea-marca {
+  border-image: linear-gradient(90deg, var(--linea), #00a3e7) 1;
+}
+
 @layer components {
   /* Contexto oscuro: hero, calculadora y cierre. */
   .oscuro {
@@ -90,6 +105,9 @@
     --suave: color-mix(in srgb, var(--color-roto) 74%, transparent);
     --linea: color-mix(in srgb, var(--color-roto) 14%, transparent);
     --foco: var(--color-marca-claro);
+    --em-desde: #00b6f8;
+    --em-hasta: #02f5fa;
+    --acento-fin: #02f5fa;
   }
 
   .etiqueta {
@@ -117,11 +135,19 @@
     line-height: 1.08;
     letter-spacing: -0.02em;
   }
+  /* La frase destacada va de lado a lado, de oscuro a claro, como «MX5» (sobre blanco) y «MED» del logo (sobre marino)
+     en las piezas de IMAGMED. La cursiva sobresale de su caja: el relleno a la derecha evita que se corte la última letra.
+     Las campañas del hero cambian --em-desde y --em-hasta por su acento. */
   :is(.titulo-1, .titulo-2) em {
     font-style: italic;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: var(--acento, var(--color-marca));
+    padding-inline-end: 0.12em;
+    margin-inline-end: -0.12em;
+    background-image: linear-gradient(90deg, var(--em-desde, #00346a), var(--em-hasta, #0086c6));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   .texto-suave {
@@ -169,6 +195,7 @@
     -webkit-tap-highlight-color: transparent; /* el toque ya se ve como radiografía */
     @variant encendido {
       --acento: var(--rx);
+      --acento-fin: var(--rx);
       background-color: #04101c;
       border-color: color-mix(in srgb, var(--rx) 60%, transparent);
       color: #eef8ff;
@@ -239,16 +266,18 @@
   .btn::before,
   .reticula::before {
     --c: var(--acento, var(--color-marca));
+    /* Las esquinas de la derecha, más claras: el marco va de oscuro a claro de lado a lado, como el de «Entrega exitosa». */
+    --c-fin: var(--acento-fin, #00a3e7);
     --l: 1.25rem;
     background:
       linear-gradient(var(--c) 0 0) top left / var(--l) 1px,
       linear-gradient(var(--c) 0 0) top left / 1px var(--l),
-      linear-gradient(var(--c) 0 0) top right / var(--l) 1px,
-      linear-gradient(var(--c) 0 0) top right / 1px var(--l),
+      linear-gradient(var(--c-fin) 0 0) top right / var(--l) 1px,
+      linear-gradient(var(--c-fin) 0 0) top right / 1px var(--l),
       linear-gradient(var(--c) 0 0) bottom left / var(--l) 1px,
       linear-gradient(var(--c) 0 0) bottom left / 1px var(--l),
-      linear-gradient(var(--c) 0 0) bottom right / var(--l) 1px,
-      linear-gradient(var(--c) 0 0) bottom right / 1px var(--l);
+      linear-gradient(var(--c-fin) 0 0) bottom right / var(--l) 1px,
+      linear-gradient(var(--c-fin) 0 0) bottom right / 1px var(--l);
     background-repeat: no-repeat;
   }
   /* Botones y paneles: la escuadra va por fuera en un pseudo-elemento, así no pisa su fondo. */
@@ -311,10 +340,14 @@
    en pantalla. Arranca cuando el bloque ya casi apareció; si van juntos, su fundido tapa la cascada y no se nota.
    Solo opacity: con inline-block (para translate) Chrome deja de equilibrar los renglones. */
 @media screen and (prefers-reduced-motion: no-preference) {
-  .palabra {
+  .palabra,
+  :is(.titulo-1, .titulo-2) em {
     animation: palabra 0.6s calc(0.25s + var(--p, 0) * 90ms) ease-out backwards;
   }
-  .js [data-reveal]:not(.is-visible) .palabra {
+  /* La frase destacada entra completa, en el turno de su primera palabra (--p en Enfasis.astro): una palabra con su propia
+     opacidad se sale del recorte del degradado (background-clip: text) y no se vería mientras entra. */
+  :is(.titulo-1, .titulo-2) em .palabra,
+  .js [data-reveal]:not(.is-visible) :is(.palabra, em) {
     animation: none;
   }
 
