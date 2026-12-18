@@ -72,8 +72,9 @@ const estado = (c: FilaCampana) =>
         }
         <p class="ayuda col-span-full">
           Se turnan cada 6 segundos en este orden: tus más vendidos, la promoción del mes o lo de temporada. Cada uno lleva su imagen, su
-          nombre como marca de agua y sus accesorios con imagen. Con uno solo no rota; sin ninguno, va el primer producto destacado. Los
-          ocultos se saltan: no salen en el sitio aunque estén elegidos.
+          nombre como marca de agua y, si los tiene, sus accesorios con imagen: los que no llevan accesorios salen solo con el equipo.
+          Con uno solo no rota; sin ninguno, va el primer producto destacado. Los ocultos se saltan: no salen en el sitio aunque estén
+          elegidos.
         </p>
         <p class="ayuda col-span-full">
           El encuadre es automático: todos los equipos se ven completos; los altos (carros de ultrasonido, rayos X rodables,
@@ -81,9 +82,11 @@ const estado = (c: FilaCampana) =>
         </p>
       </fieldset>
       <label>
-        Rótulo de los accesorios
+        Rótulo de los accesorios (opcional)
         <input name="hero_rotulo_accesorio" value={ajustes.hero_rotulo_accesorio} placeholder="Transductor" />
-        <p class="ayuda">Texto pequeño junto a cada círculo, p. ej. «Transductor».</p>
+        <p class="ayuda">
+          Texto pequeño junto a cada círculo, p. ej. «Transductor». Solo se ve en los productos con accesorios; vacío, queda solo el tipo.
+        </p>
       </label>
       <label>
         Etiqueta

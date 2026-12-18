@@ -405,7 +405,8 @@ const nombreCompleto = [marcas.find((m) => m.id === v.marca_id)?.nombre, v.nombr
     </section>
 
     <section class="panel">
-      <h2>Accesorios compatibles</h2>
+      <h2>Accesorios compatibles (opcional)</h2>
+      <p class="ayuda">Si el producto no lleva accesorios, deja estas filas vacías.</p>
       <input type="hidden" name="acc_total" value={filasAccesorios.length} />
       <div class="mt-4 grid gap-4">
         {
