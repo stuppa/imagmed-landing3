@@ -253,7 +253,13 @@ const colores = existente?.imagen.colores;
 
   {
     existente && (
-      <form method="post" class="mt-10 border-t border-(--linea) pt-6" onsubmit="return confirm('¿Borrar esta campaña?')">
+      <form
+        method="post"
+        class="mt-10 border-t border-(--linea) pt-6"
+        data-confirmar="¿Borrar esta campaña?"
+        data-confirmar-texto="Se borra junto con su diseño. No se puede deshacer."
+        data-confirmar-boton="Borrar campaña"
+      >
         <input type="hidden" name="accion" value="borrar" />
         <button class="btn btn-peligro">Borrar campaña</button>
       </form>

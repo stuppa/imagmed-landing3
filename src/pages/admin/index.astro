@@ -32,20 +32,21 @@ const conDescuento = productos.filter(
 
 const hoy = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' }).format(ahora);
 const cifras = [
-  { texto: 'Publicados', valor: cuenta('publicado'), icono: 'caja' as const },
-  { texto: 'Agotados', valor: cuenta('agotado'), icono: 'alerta' as const },
-  { texto: 'Ocultos', valor: cuenta('oculto'), icono: 'ojo' as const },
-  { texto: 'Con descuento', valor: conDescuento, icono: 'etiqueta' as const },
+  { texto: 'Publicados', valor: cuenta('publicado'), icono: 'caja' as const, color: 'verde' },
+  { texto: 'Agotados', valor: cuenta('agotado'), icono: 'alerta' as const, color: 'ambar' },
+  { texto: 'Ocultos', valor: cuenta('oculto'), icono: 'ojo' as const, color: 'violeta' },
+  { texto: 'Con descuento', valor: conDescuento, icono: 'etiqueta' as const, color: 'rosa' },
 ];
 
 // Lo que más se hace, en palabras de quien lo usa: cada tarjeta lleva directo a la pantalla.
-const tareas: { titulo: string; texto: string; href: string; icono: NombreIcono; nueva?: boolean }[] = [
-  { titulo: 'Agregar un producto', texto: 'Sube un equipo nuevo al catálogo.', href: '/admin/productos/nuevo', icono: 'mas' },
-  { titulo: 'Editar un producto', texto: 'Cambia fotos, textos, descuentos o si está agotado.', href: '/admin/productos', icono: 'lapiz' },
-  { titulo: 'Cambiar la portada', texto: 'Elige los equipos que rotan al inicio del sitio.', href: '/admin/hero', icono: 'imagen' },
-  { titulo: 'Programar una campaña', texto: 'Un diseño especial en la portada con fechas de inicio y fin.', href: '/admin/hero/nueva', icono: 'megafono' },
-  { titulo: 'Cambiar WhatsApp o teléfono', texto: 'Datos de contacto, dirección y preguntas frecuentes.', href: '/admin/contacto', icono: 'mensaje' },
-  { titulo: 'Ver el sitio', texto: 'Abre la página pública en otra pestaña.', href: '/', icono: 'ojo', nueva: true },
+// El color de cada tarea es el de su sección en el menú.
+const tareas: { titulo: string; texto: string; href: string; icono: NombreIcono; color: string; nueva?: boolean }[] = [
+  { titulo: 'Agregar un producto', texto: 'Sube un equipo nuevo al catálogo.', href: '/admin/productos/nuevo', icono: 'mas', color: 'violeta' },
+  { titulo: 'Editar un producto', texto: 'Cambia fotos, textos, descuentos o si está agotado.', href: '/admin/productos', icono: 'lapiz', color: 'violeta' },
+  { titulo: 'Cambiar la portada', texto: 'Elige los equipos que rotan al inicio del sitio.', href: '/admin/hero', icono: 'imagen', color: 'rosa' },
+  { titulo: 'Programar una campaña', texto: 'Un diseño especial en la portada con fechas de inicio y fin.', href: '/admin/hero/nueva', icono: 'megafono', color: 'rosa' },
+  { titulo: 'Cambiar WhatsApp o teléfono', texto: 'Datos de contacto, dirección y preguntas frecuentes.', href: '/admin/contacto', icono: 'mensaje', color: 'turquesa' },
+  { titulo: 'Ver el sitio', texto: 'Abre la página pública en otra pestaña.', href: '/', icono: 'ojo', color: 'cian', nueva: true },
 ];
 ---
 
@@ -54,9 +55,9 @@ const tareas: { titulo: string; texto: string; href: string; icono: NombreIcono;
 
   <ul role="list" class="cifras">
     {
-      cifras.map((c, i) => (
+      cifras.map((c) => (
         <li>
-          <a href="/admin/productos" class:list={['cifra', i === 0 && 'panel-claro']}>
+          <a href="/admin/productos" class="cifra" style={`--c: var(--c-${c.color})`}>
             <span>{c.texto}</span>
             <strong>{String(c.valor).padStart(2, '0')}</strong>
             <Icono nombre={c.icono} class="size-6" />
@@ -73,7 +74,7 @@ const tareas: { titulo: string; texto: string; href: string; icono: NombreIcono;
         {
           tareas.map((t) => (
             <li>
-              <a href={t.href} target={t.nueva ? '_blank' : undefined} rel={t.nueva ? 'noopener' : undefined}>
+              <a href={t.href} target={t.nueva ? '_blank' : undefined} rel={t.nueva ? 'noopener' : undefined} style={`--c: var(--c-${t.color})`}>
                 <span class="icono-tarea">
                   <Icono nombre={t.icono} class="size-6" />
                 </span>
@@ -165,12 +166,40 @@ const tareas: { titulo: string; texto: string; href: string; icono: NombreIcono;
     background: var(--superficie);
     transition: border-color 0.15s;
   }
-  .cifra:hover {
-    border-color: var(--acento);
+  /* Cada cifra con su color: fondo teñido, número y filo del mismo tono. */
+  .cifra {
+    border-color: color-mix(in srgb, var(--c) 40%, transparent);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--c) 26%, transparent), color-mix(in srgb, var(--c) 8%, transparent));
   }
-  .cifra.panel-claro {
-    border-color: transparent;
-    background: var(--hielo);
+  .cifra:hover {
+    border-color: var(--c);
+  }
+  .cifra::before,
+  .tareas a::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    --l: 0.875rem;
+    background:
+      linear-gradient(var(--c) 0 0) top left / var(--l) 2px,
+      linear-gradient(var(--c) 0 0) top left / 2px var(--l),
+      linear-gradient(var(--c) 0 0) top right / var(--l) 2px,
+      linear-gradient(var(--c) 0 0) top right / 2px var(--l),
+      linear-gradient(var(--c) 0 0) bottom left / var(--l) 2px,
+      linear-gradient(var(--c) 0 0) bottom left / 2px var(--l),
+      linear-gradient(var(--c) 0 0) bottom right / var(--l) 2px,
+      linear-gradient(var(--c) 0 0) bottom right / 2px var(--l);
+    background-repeat: no-repeat;
+  }
+  .tareas a {
+    position: relative;
+  }
+  .cifra strong {
+    color: var(--c);
+  }
+  .cifra :global(svg) {
+    color: var(--c);
   }
   .cifra span {
     font-weight: 500;
@@ -224,7 +253,7 @@ const tareas: { titulo: string; texto: string; href: string; icono: NombreIcono;
       background-color 0.15s;
   }
   .tareas a:hover {
-    border-color: var(--acento);
+    border-color: var(--c);
     background: var(--superficie-alta);
   }
   .tareas strong {
@@ -240,8 +269,8 @@ const tareas: { titulo: string; texto: string; href: string; icono: NombreIcono;
     width: 3rem;
     height: 3rem;
     border-radius: 50%;
-    background: var(--hielo);
-    color: var(--color-marca);
+    background: var(--c);
+    color: var(--tinta);
   }
   .texto-tarea {
     display: block;

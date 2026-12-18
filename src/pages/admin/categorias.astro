@@ -117,7 +117,9 @@ const abierta = resultado && enviado ? texto(enviado, 'id') || 'nueva' : '';
               class="btn btn-peligro ml-auto"
               disabled={cuantos(c.id) > 0}
               title={cuantos(c.id) > 0 ? 'Mueve o borra antes sus productos' : undefined}
-              onclick="return confirm('¿Borrar esta categoría?')"
+              data-confirmar="¿Borrar esta categoría?"
+              data-confirmar-texto="No se puede deshacer."
+              data-confirmar-boton="Borrar categoría"
             >
               Borrar
             </button>

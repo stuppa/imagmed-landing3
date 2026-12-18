@@ -19,17 +19,19 @@ const { titulo, descripcion, volver, error, sinMenu = false } = Astro.props;
 // El formulario se envía a la misma URL: tras un guardado exitoso trae ?guardado aunque el siguiente envío falle.
 const guardado = Astro.url.searchParams.has('guardado') && !error;
 const ruta = Astro.url.pathname.replace(/\/+$/, '');
-const menu: { texto: string; href: string; icono: NombreIcono }[] = [
-  { texto: 'Inicio', href: '/admin', icono: 'casa' },
-  { texto: 'Productos', href: '/admin/productos', icono: 'caja' },
-  { texto: 'Categorías', href: '/admin/categorias', icono: 'carpeta' },
-  { texto: 'Marcas', href: '/admin/marcas', icono: 'etiqueta' },
-  { texto: 'Portada y campañas', href: '/admin/hero', icono: 'imagen' },
-  { texto: 'Reels', href: '/admin/reels', icono: 'play' },
-  { texto: 'Contacto y preguntas', href: '/admin/contacto', icono: 'mensaje' },
-  ...(Astro.locals.rol === 'super' ? [{ texto: 'Equipo', href: '/admin/equipo', icono: 'usuarios' as const }] : []),
+// Cada sección con su color (ícono del menú y de la cabecera): ayuda a ubicarse de un vistazo.
+const menu: { texto: string; href: string; icono: NombreIcono; color: string }[] = [
+  { texto: 'Inicio', href: '/admin', icono: 'casa', color: 'cian' },
+  { texto: 'Productos', href: '/admin/productos', icono: 'caja', color: 'violeta' },
+  { texto: 'Categorías', href: '/admin/categorias', icono: 'carpeta', color: 'verde' },
+  { texto: 'Marcas', href: '/admin/marcas', icono: 'etiqueta', color: 'ambar' },
+  { texto: 'Portada y campañas', href: '/admin/hero', icono: 'imagen', color: 'rosa' },
+  { texto: 'Reels', href: '/admin/reels', icono: 'play', color: 'naranja' },
+  { texto: 'Contacto y preguntas', href: '/admin/contacto', icono: 'mensaje', color: 'turquesa' },
+  ...(Astro.locals.rol === 'super' ? [{ texto: 'Equipo', href: '/admin/equipo', icono: 'usuarios' as const, color: 'cielo' }] : []),
 ];
 const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.startsWith(href));
+const seccion = menu.find((m) => activo(m.href));
 ---
 
 <!doctype html>
@@ -73,7 +75,9 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
                 {menu.map((m) => (
                   <li>
                     <a href={m.href} aria-current={activo(m.href) ? 'page' : undefined}>
-                      <Icono nombre={m.icono} class="size-5" />
+                      <span class="icono-menu" style={`--c: var(--c-${m.color})`}>
+                        <Icono nombre={m.icono} class="size-[1.125rem]" />
+                      </span>
                       {m.texto}
                     </a>
                   </li>
@@ -106,7 +110,14 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
             )}
             <div class="cabecera">
               <div>
-                <h1>{titulo}</h1>
+                <h1>
+                  {seccion && (
+                    <span class="icono-seccion" style={`--c: var(--c-${seccion.color})`}>
+                      <Icono nombre={seccion.icono} class="size-6" />
+                    </span>
+                  )}
+                  {titulo}
+                </h1>
                 {descripcion && <p class="descripcion">{descripcion}</p>}
               </div>
               <div class="acciones-cabecera">
@@ -132,6 +143,17 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
         </div>
       )
     }
+    {/* Confirmaciones y avisos con la interfaz del admin (en lugar de confirm/alert del navegador). Lo abre el script. */}
+    <dialog id="dialogo" class="dialogo" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-texto">
+      <form method="dialog">
+        <h2 id="dialogo-titulo" class="text-xl font-semibold"></h2>
+        <p id="dialogo-texto" class="mt-2"></p>
+        <div class="acciones justify-end">
+          <button value="cancelar" class="btn btn-secundario" id="dialogo-cancelar">Cancelar</button>
+          <button value="ok" class="btn" id="dialogo-ok">Aceptar</button>
+        </div>
+      </form>
+    </dialog>
     <script>
       // Al enviar: un formulario a la vez (con varios clics se subía la misma imagen varias veces) y un indicador mientras
       // guarda. Las imágenes de más de 4 MB se frenan aquí: Vercel corta el envío a los 4.5 MB con su propia página de error.
@@ -159,7 +181,13 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
         );
         if (total > MAX) {
           e.preventDefault();
-          alert(`Entre todas, las imágenes elegidas pesan ${mb(total)} y el máximo por guardado es 4 MB. Sube unas, guarda y luego las demás.`);
+          preguntar({
+            titulo: 'Las imágenes pesan demasiado',
+            texto: `Entre todas pesan ${mb(total)} y el máximo por guardado es 4 MB. Sube unas, guarda y luego las demás.`,
+            boton: 'Entendido',
+            tipo: 'primario',
+            soloAviso: true,
+          });
           return;
         }
         form.setAttribute('aria-busy', 'true');
@@ -196,6 +224,80 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
         // En las filas plegables (categorías, marcas), cancelar también la cierra.
         form.closest('details.fila')?.removeAttribute('open');
       });
+      // Diálogo del admin: devuelve true si se eligió el botón principal.
+      const dialogo = document.getElementById('dialogo') as HTMLDialogElement;
+      interface Pregunta {
+        titulo: string;
+        texto?: string;
+        boton?: string;
+        tipo?: string;
+        soloAviso?: boolean;
+      }
+      function preguntar({ titulo, texto = '', boton = 'Aceptar', tipo = 'peligro', soloAviso = false }: Pregunta) {
+        document.getElementById('dialogo-titulo')!.textContent = titulo;
+        document.getElementById('dialogo-texto')!.textContent = texto;
+        const ok = document.getElementById('dialogo-ok') as HTMLButtonElement;
+        ok.textContent = boton;
+        ok.className = `btn btn-${tipo}`;
+        document.getElementById('dialogo-cancelar')!.hidden = soloAviso;
+        dialogo.returnValue = '';
+        dialogo.showModal();
+        // Lo seguro primero: el foco va a «Cancelar» (o al único botón si es un aviso).
+        (soloAviso ? ok : (document.getElementById('dialogo-cancelar') as HTMLButtonElement)).focus();
+        return new Promise<boolean>((listo) =>
+          dialogo.addEventListener('close', () => listo(dialogo.returnValue === 'ok'), { once: true }),
+        );
+      }
+      // Clic en el fondo oscuro: cierra como «Cancelar».
+      dialogo.addEventListener('click', (e) => {
+        if (e.target === dialogo) dialogo.close();
+      });
+
+      // Formularios o botones con data-confirmar: piden confirmación antes de enviarse. También se pregunta si al enviar
+      // otro formulario (p. ej. «Salir») se perderían cambios sin guardar. Va en captura, antes que el resto de los avisos.
+      const confirmados = new WeakSet<HTMLFormElement>();
+      addEventListener(
+        'submit',
+        async (e) => {
+          const form = e.target as HTMLFormElement;
+          if (form.method === 'dialog' || e.defaultPrevented) return;
+          if (confirmados.has(form)) return void confirmados.delete(form);
+          const origen = e.submitter?.closest<HTMLElement>('[data-confirmar]') ?? (form.matches('[data-confirmar]') ? form : null);
+          const otros = [...document.querySelectorAll<HTMLFormElement>('form[data-cambios]')].filter((f) => f !== form);
+          if (!origen && !otros.length) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const d = origen?.dataset;
+          const sigue = d
+            ? await preguntar({ titulo: d.confirmar!, texto: d.confirmarTexto, boton: d.confirmarBoton, tipo: d.confirmarTipo })
+            : await preguntar(SALIR);
+          if (!sigue) return;
+          otros.forEach((f) => marcar(f, false));
+          confirmados.add(form);
+          form.requestSubmit(e.submitter as HTMLButtonElement | null);
+        },
+        true,
+      );
+
+      // Enlaces del admin con cambios sin guardar: se pregunta con el diálogo propio. Cerrar la pestaña o recargar solo lo
+      // puede preguntar el navegador (beforeunload, abajo).
+      const SALIR = {
+        titulo: '¿Salir sin guardar?',
+        texto: 'Los cambios que hiciste en esta página se van a perder.',
+        boton: 'Salir sin guardar',
+      };
+      addEventListener('click', async (e) => {
+        const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+        if (!a || a.target === '_blank' || a.hasAttribute('data-descartar') || e.defaultPrevented) return;
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (a.origin !== location.origin || a.hash && a.pathname === location.pathname) return;
+        if (!document.querySelector('form[data-cambios]')) return;
+        e.preventDefault();
+        if (!(await preguntar(SALIR))) return;
+        document.querySelectorAll<HTMLFormElement>('form[data-cambios]').forEach((f) => marcar(f, false));
+        location.href = a.href;
+      });
+
       // «Cancelar» que vuelve a la lista: el usuario ya eligió descartar, no se le pregunta otra vez.
       addEventListener('click', (e) => {
         if ((e.target as Element).closest?.('[data-descartar]')) {
@@ -213,10 +315,10 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
   /* Admin: azules de marca en tono medio (ni el marino casi negro ni blanco): descansa la vista y se sigue leyendo al sol.
      Tarjetas de vidrio con esquinas amplias; lo importante en tarjetas claras (hielo) con texto marino. */
   .admin:not(.acceso) {
-    --superficie: rgb(255 255 255 / 0.08);
-    --superficie-alta: rgb(255 255 255 / 0.13);
-    --campo: rgb(4 18 40 / 0.32);
-    --linea: rgb(255 255 255 / 0.14);
+    --superficie: rgb(30 33 40 / 0.72);
+    --superficie-alta: rgb(52 56 66 / 0.8);
+    --campo: rgb(14 16 21 / 0.6);
+    --linea: rgb(255 255 255 / 0.12);
     --borde-campo: rgb(255 255 255 / 0.24);
     --hielo: #eaf2fb;
     --tinta: #0b2545;
@@ -227,15 +329,23 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     --acento-fin: #9ee4ff;
     --foco: #6cd0ff;
     --rx: #9edcff;
+    /* Colores de sección: vivos pero no chillones, se leen sobre el azul medio. */
+    --c-cian: #6cd0ff;
+    --c-violeta: #b79cff;
+    --c-verde: #6ee7a8;
+    --c-ambar: #fcd34d;
+    --c-rosa: #f9a8d4;
+    --c-naranja: #fdba74;
+    --c-turquesa: #5eead4;
+    --c-cielo: #93c5fd;
     background:
-      radial-gradient(70rem 45rem at 100% -10%, rgb(0 182 248 / 0.2), transparent 60%),
-      radial-gradient(60rem 45rem at -10% 110%, rgb(0 102 221 / 0.3), transparent 60%),
-      linear-gradient(160deg, #26497a, #1c3a63 55%, #183357);
+      radial-gradient(60rem 40rem at 100% -10%, rgb(0 182 248 / 0.14), transparent 60%),
+      linear-gradient(90deg, #001a40, #003273); /* degradado de marca: de su marino al azul de «Entrega exitosa» */
     background-attachment: fixed;
     color: var(--texto);
   }
   :root:has(.admin:not(.acceso)) {
-    background-color: #1c3a63; /* lo que asoma al estirar la página */
+    background-color: #001a40; /* lo que asoma al estirar la página */
   }
   .admin {
     --ok: #86efac;
@@ -261,7 +371,7 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     justify-content: space-between;
     padding: 0.625rem 1rem;
     border-bottom: 1px solid var(--linea);
-    background: rgb(20 44 78 / 0.94);
+    background: rgb(0 17 47 / 0.96);
   }
   .admin .logo {
     display: inline-flex;
@@ -284,7 +394,7 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     min-height: 2.75rem;
     padding: 0 1rem;
     border: 1px solid var(--borde-campo);
-    border-radius: 999px;
+    border-radius: 0;
     font-weight: 600;
     cursor: pointer;
   }
@@ -310,8 +420,8 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     gap: 0.75rem;
     width: 100%;
     min-height: 2.75rem;
-    padding: 0.5rem 1rem;
-    border-radius: 999px;
+    position: relative;
+    padding: 0.5rem 0.875rem;
     color: var(--texto);
     font-weight: 500;
     text-align: left;
@@ -324,14 +434,69 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     background: var(--superficie-alta);
     color: var(--titulo);
   }
-  /* Sección actual: pastilla clara, como la pestaña activa de la referencia. */
+  /* Sección actual: placa azul de marca con escuadra, igual que el botón principal. */
   .admin .menu a[aria-current='page'] {
-    background: var(--hielo);
-    color: var(--tinta);
+    background: var(--color-marca);
+    color: #fff;
     font-weight: 700;
+  }
+  .admin .menu a::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    pointer-events: none;
+    opacity: 0;
+    --l: 0.5rem;
+    background:
+      linear-gradient(var(--acento) 0 0) top left / var(--l) 1px,
+      linear-gradient(var(--acento) 0 0) top left / 1px var(--l),
+      linear-gradient(var(--acento-fin) 0 0) top right / var(--l) 1px,
+      linear-gradient(var(--acento-fin) 0 0) top right / 1px var(--l),
+      linear-gradient(var(--acento) 0 0) bottom left / var(--l) 1px,
+      linear-gradient(var(--acento) 0 0) bottom left / 1px var(--l),
+      linear-gradient(var(--acento-fin) 0 0) bottom right / var(--l) 1px,
+      linear-gradient(var(--acento-fin) 0 0) bottom right / 1px var(--l);
+    background-repeat: no-repeat;
+    transition: opacity 0.15s;
+  }
+  .admin .menu a:is(:hover, [aria-current='page'])::before {
+    opacity: 1;
   }
   .admin .menu a[aria-current='page'] svg {
     color: var(--color-marca);
+  }
+  /* Ícono del menú en su burbuja de color. */
+  .admin .icono-menu {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    background: color-mix(in srgb, var(--c, var(--acento)) 22%, transparent);
+    color: var(--c, var(--acento));
+  }
+  .admin .menu a[aria-current='page'] .icono-menu {
+    background: var(--c);
+    color: var(--tinta);
+  }
+  .admin .menu a[aria-current='page'] svg {
+    color: inherit;
+  }
+  /* Ícono de la sección junto al título de la página. */
+  .admin .cabecera h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+  }
+  .admin .icono-seccion {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0;
+    background: var(--c);
+    color: var(--tinta);
   }
   .admin .menu-pie {
     margin-top: 0.5rem;
@@ -354,7 +519,7 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
       padding: 1.5rem 0.875rem;
       border: 1px solid var(--linea);
       border-radius: 1.75rem;
-      background: rgb(8 26 54 / 0.35);
+      background: rgb(0 17 47 / 0.7);
       box-shadow: 0 1.5rem 3rem rgb(0 10 30 / 0.25);
     }
     .admin .logo {
@@ -485,11 +650,16 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     width: 2rem;
     height: 2rem;
     border-radius: 50%;
-    background: var(--hielo);
+    background: var(--c, var(--hielo));
     font-size: 0.9375rem;
     font-weight: 700;
     color: var(--tinta);
   }
+  .admin form > .panel:nth-of-type(5n + 1) { --c: var(--c-cian); }
+  .admin form > .panel:nth-of-type(5n + 2) { --c: var(--c-violeta); }
+  .admin form > .panel:nth-of-type(5n + 3) { --c: var(--c-verde); }
+  .admin form > .panel:nth-of-type(5n + 4) { --c: var(--c-ambar); }
+  .admin form > .panel:nth-of-type(5n + 5) { --c: var(--c-rosa); }
   .admin .rejilla {
     display: grid;
     gap: 1.25rem;
@@ -538,7 +708,7 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
   }
   .admin :is(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea):focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgb(108 208 255 / 0.35);
+    box-shadow: inset 0 0 0 1px var(--acento); /* por dentro: no se sale de la caja */
   }
   .admin ::placeholder {
     color: rgb(195 209 227 / 0.6);
@@ -696,7 +866,7 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     padding: 0.875rem 1rem;
     border: 1px solid var(--borde-campo);
     border-radius: 1.25rem;
-    background: rgb(22 48 86 / 0.96);
+    background: rgb(24 27 34 / 0.97);
     box-shadow: 0 -0.5rem 2.5rem rgb(0 10 30 / 0.45);
   }
   .admin .barra-guardar .sin-guardar {
@@ -929,6 +1099,70 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     color: var(--acento);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  /* Todo cuadrado, como los botones de radiografía. Solo el indicador de carga y el punto de «sin guardar» siguen redondos. */
+  .admin:not(.acceso) *,
+  .admin:not(.acceso) ::file-selector-button {
+    border-radius: 0 !important;
+  }
+  .admin .girando {
+    border-radius: 50% !important;
+  }
+  /* Escuadras en las esquinas de tarjetas, paneles y la barra de guardar: el marco de los botones de la landing, en el color de
+     su sección o paso (o el celeste de siempre). Los sticky ya están posicionados; el resto se posiciona aquí. */
+  .admin:not(.acceso) :is(.panel, .tarjeta-opcion:has(:checked)) {
+    position: relative;
+  }
+  .admin:not(.acceso) :is(.panel, .lateral, .barra-guardar, .dialogo, .tarjeta-opcion:has(:checked))::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    --e: var(--c, var(--acento));
+    --l: 0.875rem;
+    background:
+      linear-gradient(var(--e) 0 0) top left / var(--l) 2px,
+      linear-gradient(var(--e) 0 0) top left / 2px var(--l),
+      linear-gradient(var(--e) 0 0) top right / var(--l) 2px,
+      linear-gradient(var(--e) 0 0) top right / 2px var(--l),
+      linear-gradient(var(--e) 0 0) bottom left / var(--l) 2px,
+      linear-gradient(var(--e) 0 0) bottom left / 2px var(--l),
+      linear-gradient(var(--e) 0 0) bottom right / var(--l) 2px,
+      linear-gradient(var(--e) 0 0) bottom right / 2px var(--l);
+    background-repeat: no-repeat;
+  }
+  .admin:not(.acceso) .tarjeta-opcion:has(:checked)::before {
+    --e: var(--color-marca);
+  }
+
+  /* Diálogo de confirmación: tarjeta cuadrada con escuadras sobre un velo oscuro. */
+  .admin .dialogo {
+    width: min(28rem, calc(100vw - 2rem));
+    margin: auto;
+    padding: 1.75rem;
+    border: 1px solid var(--borde-campo, rgb(255 255 255 / 0.24));
+    background: #1e2128;
+    color: var(--texto, #e8eef7);
+    box-shadow: 0 2rem 4rem rgb(0 0 0 / 0.5);
+    overflow: visible;
+  }
+  .admin .dialogo::backdrop {
+    background: rgb(0 10 30 / 0.65);
+  }
+  .admin .dialogo #dialogo-texto {
+    color: var(--suave);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .admin .dialogo[open] {
+      animation: aparecer 0.18s ease-out;
+    }
+  }
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
   }
 
   /* Entrar y verificar: placa oscura de monitor. Solo CSS (gradientes + una animación de translate), sin imágenes extra. */
