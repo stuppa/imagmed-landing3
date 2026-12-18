@@ -14,7 +14,8 @@ del admin recorta la vista con mediabunny y sube directo a un bucket `videos` co
 ## Global Constraints
 
 - Lugares fijos: `servicio-1`, `servicio-2`, `testimonio`, `faq`.
-- MP4 H.264, máximo 50 MB; vista = primeros 6 s sin audio y sin recomprimir; portada = primer cuadro a 640 px.
+- MP4 H.264, máximo 50 MB; vista = 6 s desde el segundo elegido, sin audio y sin recomprimir; portada = su primer cuadro
+  visible a 640 px.
 - Vercel: nada de más de 4.5 MB pasa por el servidor.
 - Si la tabla no se puede leer, la portada usa los valores de `src/data/reels.ts`.
 

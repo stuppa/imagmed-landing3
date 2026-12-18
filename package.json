@@ -25,6 +25,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@vercel/functions": "3.9.11",
     "astro": "^7.3.5",
+    "mediabunny": "1.66.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sharp": "^0.35.5",
