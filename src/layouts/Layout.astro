@@ -85,6 +85,11 @@ const jsonLd = {
     {/* Sin preload: solo la usa el logo de Founder, al final del pie. */}
     <Font cssVariable="--font-bebas" />
     <script is:inline>document.documentElement.classList.add('js');</script>
+    {/* Chrome y Edge arman la página de un enlace interno al posar el cursor (o al empezar a tocarlo): al hacer clic ya está
+        lista. Nunca /admin: ahí hay enlaces con efecto, como /admin/salir. Safari y Firefox lo ignoran. */}
+    <script type="speculationrules" is:inline>
+      {"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/admin*"}}]}, "eagerness": "moderate"}]}
+    </script>
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
   </head>
   <body>
