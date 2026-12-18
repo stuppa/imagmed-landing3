@@ -3,6 +3,9 @@
 import Admin from '../../layouts/Admin.astro';
 import { ErrorAdmin, llamarEquipo, procesarFormulario, texto } from '../../lib/admin';
 import { formatoFecha } from '../../lib/contenido';
+import { RESEND_API_KEY } from 'astro:env/server';
+import { remitenteAdmin } from '../../data/contacto';
+import { htmlInvitacion, type DatosInvitacion } from '../../emails/Invitacion';
 
 interface Miembro {
   id: string;
@@ -17,15 +20,36 @@ interface Miembro {
 const supabase = Astro.locals.supabase;
 
 const resultado = await procesarFormulario(Astro, async (f) => {
-  await llamarEquipo(supabase, {
-    accion: texto(f, 'accion'),
-    id: texto(f, 'id'),
-    correo: texto(f, 'correo'),
-    rol: texto(f, 'rol'),
-    contrasena: String(f.get('contrasena') ?? ''),
-  });
+  const accion = texto(f, 'accion');
+  const correo = texto(f, 'correo').toLowerCase();
+  const rol = texto(f, 'rol');
+  await llamarEquipo(supabase, { accion, id: texto(f, 'id'), correo, rol, contrasena: String(f.get('contrasena') ?? '') });
+  if (accion !== 'crear') return;
+  const enviado = await avisarAlta({ correo, rol: rol === 'super' ? 'super' : 'miembro' });
+  return `${Astro.url.pathname}?guardado&correo=${enviado ? 'enviado' : 'fallo'}&a=${encodeURIComponent(correo)}`;
 });
 if (resultado instanceof Response) return resultado;
+
+// La cuenta ya existe aunque el correo falle: solo se avisa en la página para pasarle los datos por otro medio.
+async function avisarAlta(d: DatosInvitacion) {
+  if (!RESEND_API_KEY) return console.error('Falta RESEND_API_KEY: no se avisó al nuevo miembro.'), false;
+  const quien = (await supabase.auth.getClaims()).data?.claims.email as string | undefined;
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: remitenteAdmin,
+      to: [d.correo],
+      reply_to: quien,
+      subject: 'Te agregaron al panel de IMAGMED',
+      html: await htmlInvitacion({ ...d, quien }),
+    }),
+  }).catch((e) => (console.error(e), null));
+  if (!r?.ok) console.error(`Resend respondió ${r?.status}: ${await r?.text()}`);
+  return !!r?.ok;
+}
+const avisoCorreo = Astro.url.searchParams.get('correo');
+const avisoA = Astro.url.searchParams.get('a') ?? '';
 
 let miembros: Miembro[] = [];
 let errorLista = '';
@@ -41,6 +65,20 @@ const ROLES = [
 ---
 
 <Admin titulo="Equipo" descripcion="Las personas que pueden entrar a este panel." error={resultado || errorLista}>
+  {
+    avisoCorreo === 'enviado' && (
+      <p class="aviso aviso-ok" role="status">
+        Le mandamos un correo a {avisoA} con los pasos para entrar. La contraseña pásasela tú por otro medio.
+      </p>
+    )
+  }
+  {
+    avisoCorreo === 'fallo' && (
+      <p class="aviso aviso-error" role="alert">
+        La cuenta de {avisoA} quedó creada, pero no se pudo mandar el correo. Avísale tú: entra en imagmed.com/admin/entrar.
+      </p>
+    )
+  }
   <form method="post" class="panel">
     <h2>Agregar miembro</h2>
     <input type="hidden" name="accion" value="crear" />

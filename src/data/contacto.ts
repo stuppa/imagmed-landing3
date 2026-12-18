@@ -8,6 +8,8 @@ import type { Contacto } from '../lib/sitio';
 export const endpointFormulario = '/api/cotizacion';
 export const correoVentas = 'ventas@imagmed.com';
 export const remitenteFormulario = 'Sitio web IMAGMED <leads@imagmed.com>';
+// Aviso a quien agregan al equipo del admin (responde a quien lo agregó).
+export const remitenteAdmin = 'Panel IMAGMED <leads@imagmed.com>';
 
 // TODO: confirmar con el cliente. Correo que atiende las solicitudes de datos personales (aviso de privacidad).
 // Vacío: el aviso y el formulario piden las solicitudes por escrito en el domicilio.
