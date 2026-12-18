@@ -478,7 +478,13 @@ const conDescuento = Boolean(v.descuento_texto || v.descuento_inicio || v.descue
 
   {
     existente && (
-      <form method="post" class="mt-10 border-t border-(--linea) pt-6" onsubmit="return confirm('¿Borrar este producto? No se puede deshacer.')">
+      <form
+        method="post"
+        class="mt-10 border-t border-(--linea) pt-6"
+        data-confirmar="¿Borrar este producto?"
+        data-confirmar-texto="Se borra con sus fotos y no se puede deshacer. Si solo está agotado, mejor cámbialo a «Agotado»."
+        data-confirmar-boton="Borrar producto"
+      >
         <input type="hidden" name="accion" value="borrar" />
         <button class="btn btn-peligro">Borrar este producto</button>
         <p class="ayuda">Si solo está agotado o quieres quitarlo un tiempo, mejor cámbialo a «Agotado» u «Oculto».</p>

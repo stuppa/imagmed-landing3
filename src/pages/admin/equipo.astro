@@ -143,13 +143,24 @@ const ROLES = [
                       </button>
                       <button class="btn btn-primario">Guardar</button>
                     </form>
-                    <form method="post" onsubmit="return confirm('Al volver a entrar tendrá que registrar su app autenticadora de nuevo. ¿Continuar?')">
+                    <form
+                      method="post"
+                      data-confirmar="¿Restablecer su verificación en dos pasos?"
+                      data-confirmar-texto="Al volver a entrar tendrá que registrar su app autenticadora de nuevo."
+                      data-confirmar-boton="Restablecer"
+                      data-confirmar-tipo="primario"
+                    >
                       <input type="hidden" name="accion" value="quitar-2fa" />
                       <input type="hidden" name="id" value={m.id} />
                       <button class="btn btn-secundario">Restablecer 2FA (perdió el celular)</button>
                     </form>
                     {!m.yo && (
-                      <form method="post" onsubmit="return confirm('¿Quitar a este miembro? Pierde el acceso de inmediato.')">
+                      <form
+                        method="post"
+                        data-confirmar="¿Quitar a este miembro?"
+                        data-confirmar-texto="Pierde el acceso al panel de inmediato."
+                        data-confirmar-boton="Quitar del equipo"
+                      >
                         <input type="hidden" name="accion" value="quitar" />
                         <input type="hidden" name="id" value={m.id} />
                         <button class="btn btn-peligro">Quitar del equipo</button>

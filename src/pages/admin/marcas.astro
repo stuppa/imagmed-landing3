@@ -136,7 +136,9 @@ const abierta = resultado && enviado ? texto(enviado, 'id') || 'nueva' : '';
               class="btn btn-peligro ml-auto"
               disabled={cuantos(m.id) > 0}
               title={cuantos(m.id) > 0 ? `Tiene ${conteo(cuantos(m.id), 'producto')}: cámbialos de marca o bórralos antes` : undefined}
-              onclick="return confirm('¿Borrar esta marca?')"
+              data-confirmar="¿Borrar esta marca?"
+              data-confirmar-texto="Se borra con su logo. No se puede deshacer."
+              data-confirmar-boton="Borrar marca"
             >
               Borrar
             </button>
