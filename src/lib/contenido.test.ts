@@ -5,6 +5,7 @@ import {
   aFechaLocal,
   campanaActiva,
   deFechaLocal,
+  duracionTexto,
   encuadreHero,
   grupos,
   gruposATexto,
@@ -16,6 +17,7 @@ import {
   segundosHastaProximoCambio,
   slugificar,
   tamanoLogo,
+  videoValido,
   vigente,
 } from './contenido.ts';
 
@@ -123,4 +125,23 @@ test('fechas: datetime-local en hora del centro de México (UTC-6) ida y vuelta'
 
 test('slugificar: minúsculas, sin acentos ni símbolos', () => {
   assert.equal(slugificar('  Arcos en C — Ñandú Ultrasonido 4D! '), 'arcos-en-c-nandu-ultrasonido-4d');
+});
+
+test('duracionTexto: minutos y segundos como en Instagram', () => {
+  assert.equal(duracionTexto(95), '1:35');
+  assert.equal(duracionTexto(42.4), '0:42');
+  assert.equal(duracionTexto(59.6), '1:00');
+});
+
+test('videoValido: solo las tres rutas de un mismo reel subido al bucket', () => {
+  const id = '0b5c6a4e-8f8e-4c1a-9a57-3f1d2c3b4a5e';
+  const bueno = { completo: `reels/${id}.mp4`, vista: `reels/${id}-vista.mp4`, portada: `reels/${id}.webp`, segundos: 42.5 };
+  assert.deepEqual(videoValido(bueno), bueno);
+  assert.deepEqual(videoValido({ ...bueno, portada: `reels/${id}.jpg` }), { ...bueno, portada: `reels/${id}.jpg` });
+  assert.equal(videoValido({ ...bueno, completo: '../imagenes/x.mp4' }), null);
+  assert.equal(videoValido({ ...bueno, vista: `reels/${id.replace('0b', 'ff')}-vista.mp4` }), null);
+  assert.equal(videoValido({ ...bueno, portada: `reels/${id}.png` }), null);
+  assert.equal(videoValido({ ...bueno, segundos: 0 }), null);
+  assert.equal(videoValido('{}'), null);
+  assert.equal(videoValido(null), null);
 });

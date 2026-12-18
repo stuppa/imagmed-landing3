@@ -1,0 +1,249 @@
+---
+// Los 4 reels de la portada. El video no pasa por el servidor (Vercel no acepta más de 4.5 MB): el navegador recorta la
+// vista de 6 s y saca la portada, los sube directo al bucket «videos» con URLs firmadas (firmar.ts) y el formulario solo
+// manda sus rutas.
+import Admin from '../../../layouts/Admin.astro';
+import { ErrorAdmin, procesarFormulario, revisar, texto } from '../../../lib/admin';
+import { LUGARES, videoValido, type Lugar, type VideoReel } from '../../../lib/contenido';
+import { aReels, type FilaReel } from '../../../lib/sitio';
+import { BUCKET_VIDEOS } from '../../../lib/supabase';
+
+const supabase = Astro.locals.supabase;
+const filas = (await supabase.from('reels').select('*').then(revisar)) as FilaReel[];
+
+const rutas = (v: VideoReel | null | undefined) => (v ? [v.completo, v.vista, v.portada] : []);
+/** Si falla solo queda un archivo huérfano: no se interrumpe. */
+async function borrarVideos(lista: string[]) {
+  if (!lista.length) return;
+  const { error } = await supabase.storage.from(BUCKET_VIDEOS).remove(lista);
+  if (error) console.error('No se pudieron borrar videos', lista, error);
+}
+
+const resultado = await procesarFormulario(Astro, async (f) => {
+  const lugar = texto(f, 'lugar') as Lugar;
+  if (!LUGARES.includes(lugar)) throw new ErrorAdmin('Ese lugar no existe.');
+  const crudo = texto(f, 'video');
+  const nuevo = crudo
+    ? videoValido(
+        (() => {
+          try {
+            return JSON.parse(crudo);
+          } catch {
+            return null;
+          }
+        })(),
+      )
+    : null;
+  if (crudo && !nuevo) throw new ErrorAdmin('El video no se subió bien. Elígelo de nuevo.');
+  try {
+    const titulo = texto(f, 'titulo');
+    if (!titulo) throw new ErrorAdmin('Escribe el título del reel.');
+    const anterior = filas.find((r) => r.lugar === lugar)?.video ?? null;
+    revisar(
+      await supabase
+        .from('reels')
+        .upsert({ lugar, titulo, cita: texto(f, 'cita'), fuente: texto(f, 'fuente'), video: nuevo ?? anterior }),
+    );
+    if (nuevo) await borrarVideos(rutas(anterior));
+  } catch (e) {
+    // Lo recién subido no se queda en el bucket si no se guardó.
+    if (nuevo) await borrarVideos(rutas(nuevo));
+    throw e;
+  }
+  return `/admin/reels?guardado#${lugar}`;
+});
+if (resultado instanceof Response) return resultado;
+
+const reels = aReels(filas);
+const NOMBRES: Record<Lugar, { titulo: string; donde: string }> = {
+  'servicio-1': { titulo: 'Servicio técnico · primero', donde: 'Junto al texto de Servicio técnico, a la izquierda.' },
+  'servicio-2': { titulo: 'Servicio técnico · segundo', donde: 'Junto al primero.' },
+  testimonio: { titulo: 'Testimonio', donde: 'En «Por qué Imagmed», con la cita debajo.' },
+  faq: { titulo: 'Preguntas frecuentes', donde: 'A un lado de las preguntas.' },
+};
+---
+
+<Admin titulo="Reels" error={resultado}>
+  <p class="ayuda mt-2">
+    Los reels de la portada. En computadora van junto al texto de cada sección; en celular, los cuatro en un carrusel dentro
+    de Servicio técnico. Al tocarlos se reproducen completos, con sonido; mientras están a la vista corren sus primeros 6 s
+    sin sonido.
+  </p>
+
+  {
+    LUGARES.map((lugar) => {
+      const r = reels[lugar];
+      const propio = filas.find((f) => f.lugar === lugar)?.video;
+      return (
+        <form method="post" class="panel" id={lugar} data-reel>
+          <input type="hidden" name="lugar" value={lugar} />
+          <input type="hidden" name="video" />
+          <h2>{NOMBRES[lugar].titulo}</h2>
+          <p class="ayuda mb-4">{NOMBRES[lugar].donde}</p>
+          <div class="grid gap-6 md:grid-cols-[10rem_1fr]">
+            <figure class="grid gap-1">
+              <video
+                data-reproductor
+                src={r.completo}
+                poster={r.portada}
+                controls
+                preload="none"
+                class="aspect-[9/16] w-40 rounded-lg bg-black object-cover"
+              />
+              <figcaption class="ayuda mt-0!" data-pie>
+                {r.duracion} · {propio ? 'subido desde el admin' : 'el original del sitio'}
+              </figcaption>
+            </figure>
+            <div class="grid content-start gap-4">
+              <label>
+                Título
+                <input name="titulo" value={r.titulo} required />
+                <p class="ayuda">Va debajo del reel y lo lee el lector de pantalla.</p>
+              </label>
+              {lugar === 'testimonio' && (
+                <>
+                  <label>
+                    Cita
+                    <textarea name="cita" rows="2">{r.cita}</textarea>
+                    <p class="ayuda">Lo que dice en el video, textual. Vacía: no se muestra.</p>
+                  </label>
+                  <label>
+                    Quién la dice
+                    <input name="fuente" value={r.fuente} />
+                  </label>
+                </>
+              )}
+              <label>
+                Cambiar el video
+                {/* Sin name: el archivo no viaja con el formulario, lo sube el script. */}
+                <input type="file" accept="video/mp4" data-archivo />
+                <p class="ayuda">
+                  MP4 vertical como lo descargas de Instagram, de hasta 50 MB. La vista de 6 s y la portada se sacan solas.
+                </p>
+              </label>
+              <label>
+                La vista empieza en el segundo
+                <input type="number" min="0" step="any" value="0" class="max-w-28" data-inicio />
+                <p class="ayuda">
+                  Los 6 s que corren sin sonido en la portada, y su primer cuadro es la portada. Si el reel abre con una
+                  transición o en negro, al elegirlo reprodúcelo a la izquierda y escribe desde qué segundo se ve bien.
+                </p>
+              </label>
+              <p class="ayuda mt-0! font-semibold" aria-live="polite" data-estado></p>
+            </div>
+          </div>
+          <div class="acciones">
+            <button class="btn btn-primario">Guardar</button>
+          </div>
+        </form>
+      );
+    })
+  }
+</Admin>
+
+<script>
+  const MAX_MB = 50;
+  const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
+
+  /** Valida el MP4, recorta la vista y saca la portada; luego sube los tres archivos y devuelve sus rutas y la duración. */
+  async function subir(archivo: File, desde: number, aviso: (texto: string) => void) {
+    if (archivo.type !== 'video/mp4') {
+      throw new Error('Tiene que ser un MP4, como lo descargas de Instagram (los .mov del iPhone no sirven).');
+    }
+    if (archivo.size > MAX_MB * 1024 * 1024) throw new Error(`Pesa ${mb(archivo.size)} MB; el máximo es ${MAX_MB} MB.`);
+
+    aviso('Preparando el video…');
+    const { ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, Input, Mp4OutputFormat, Output } =
+      await import('mediabunny');
+    const input = new Input({ source: new BlobSource(archivo), formats: ALL_FORMATS });
+    const pista = await input.getPrimaryVideoTrack();
+    // H.264 es lo único que reproducen todos los navegadores (el HEVC del iPhone no se ve en Firefox ni en muchos Android).
+    if (!pista || (await pista.getCodec()) !== 'avc') {
+      throw new Error('El video no está en H.264. Descárgalo de Instagram o expórtalo como MP4 (H.264) e intenta de nuevo.');
+    }
+    const segundos = await input.computeDuration();
+    if (desde >= segundos) throw new Error(`El video dura ${Math.floor(segundos)} s: la vista tiene que empezar antes.`);
+
+    // Vista: 6 s sin audio, copiando los cuadros tal cual (copy forzado: nunca recomprime). Si «desde» no cae en un
+    // cuadro clave, el archivo lleva oculto lo previo desde el anterior y la reproducción arranca justo en «desde».
+    const salida = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
+    const recorte = await Conversion.init({
+      input,
+      output: salida,
+      trim: { start: desde, end: Math.min(desde + 6, segundos) },
+      audio: { discard: true },
+      copy: { mode: 'forced' },
+    });
+    if (!recorte.isValid) throw new Error('No se pudo recortar la vista de 6 s de este video.');
+    await recorte.execute();
+    const vista = new Blob([salida.target.buffer!], { type: 'video/mp4' });
+
+    // Portada: el primer cuadro que se ve de la vista (en 0; lo oculto queda antes), a 640 px. Así el paso de la portada a
+    // la vista no brinca. Safari no exporta WebP desde un canvas: ahí va en JPG.
+    const pistaVista = await new Input({ source: new BlobSource(vista), formats: ALL_FORMATS }).getPrimaryVideoTrack();
+    const cuadro = pistaVista && (await new CanvasSink(pistaVista, { width: 640 }).getCanvas(0));
+    if (!cuadro) throw new Error('No se pudo sacar la portada del video.');
+    const canvas = cuadro.canvas;
+    const aBlob = (tipo: string) =>
+      canvas instanceof HTMLCanvasElement
+        ? new Promise<Blob | null>((listo) => canvas.toBlob(listo, tipo, 0.85))
+        : canvas.convertToBlob({ type: tipo, quality: 0.85 });
+    const webp = await aBlob('image/webp');
+    const portada = webp?.type === 'image/webp' ? webp : await aBlob('image/jpeg');
+    if (!portada) throw new Error('No se pudo sacar la portada del video.');
+
+    const r = await fetch('/admin/reels/firmar', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ portada: portada.type === 'image/webp' ? 'webp' : 'jpg' }),
+    });
+    const firmas = await r.json().catch(() => null);
+    if (!r.ok || !firmas?.completo) throw new Error(firmas?.error ?? 'No se pudo preparar la subida. Intenta de nuevo.');
+
+    // Como lo hace supabase-js: el archivo en un FormData y la caché de un año (cada reel nuevo tiene otra ruta).
+    const enviar = async ({ url }: { url: string }, cuerpo: Blob) => {
+      const datos = new FormData();
+      datos.append('cacheControl', '31536000');
+      datos.append('', cuerpo);
+      const res = await fetch(url, { method: 'PUT', headers: { 'x-upsert': 'false' }, body: datos });
+      if (!res.ok) throw new Error('Se cortó la subida. Revisa tu conexión e intenta de nuevo.');
+    };
+    aviso(`Subiendo el video (${mb(archivo.size)} MB)…`);
+    await Promise.all([enviar(firmas.vista, vista), enviar(firmas.portada, portada), enviar(firmas.completo, archivo)]);
+    return { completo: firmas.completo.ruta, vista: firmas.vista.ruta, portada: firmas.portada.ruta, segundos };
+  }
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-reel]')) {
+    const archivo = form.querySelector<HTMLInputElement>('[data-archivo]')!;
+    const inicio = form.querySelector<HTMLInputElement>('[data-inicio]')!;
+    const reproductor = form.querySelector<HTMLVideoElement>('[data-reproductor]')!;
+    const video = form.querySelector<HTMLInputElement>('input[name="video"]')!;
+    const estado = form.querySelector<HTMLElement>('[data-estado]')!;
+    const boton = form.querySelector('button')!;
+    // El reproductor muestra el video elegido para encontrar desde qué segundo empieza la vista.
+    archivo.addEventListener('change', () => {
+      const elegido = archivo.files?.[0];
+      if (!elegido) return;
+      URL.revokeObjectURL(reproductor.src);
+      reproductor.removeAttribute('poster');
+      reproductor.src = URL.createObjectURL(elegido);
+      form.querySelector('[data-pie]')!.textContent = 'El que elegiste, sin guardar';
+    });
+    form.addEventListener('submit', async (e) => {
+      const elegido = archivo.files?.[0];
+      if (!elegido) return; // Solo textos: se envía tal cual.
+      e.preventDefault();
+      boton.disabled = true;
+      try {
+        const desde = Math.max(0, Number(inicio.value) || 0);
+        video.value = JSON.stringify(await subir(elegido, desde, (t) => (estado.textContent = t)));
+        estado.textContent = 'Guardando…';
+        form.submit(); // submit() no vuelve a disparar este evento.
+      } catch (error) {
+        console.error(error);
+        estado.textContent = error instanceof Error ? error.message : 'Algo falló. Intenta de nuevo.';
+        boton.disabled = false;
+      }
+    });
+  }
+</script>

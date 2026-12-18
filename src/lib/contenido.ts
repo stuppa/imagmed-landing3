@@ -212,3 +212,36 @@ export const slugificar = (texto: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+
+// --- Reels de la portada ---
+
+/** Los 4 lugares del diseño: dos en Servicio técnico, el testimonio en Por qué Imagmed y uno en Preguntas frecuentes. */
+export const LUGARES = ['servicio-1', 'servicio-2', 'testimonio', 'faq'] as const;
+export type Lugar = (typeof LUGARES)[number];
+
+/** Un reel subido desde el admin al bucket «videos»: el MP4 tal cual, su vista de 6 s sin audio y la portada. */
+export interface VideoReel {
+  completo: string;
+  vista: string;
+  portada: string;
+  segundos: number;
+}
+
+/** 95 → «1:35», como la muestra Instagram. */
+export function duracionTexto(segundos: number) {
+  const s = Math.round(segundos);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+
+/** El video que manda el formulario del admin: solo las tres rutas de un mismo reel en «reels/»; si no, null. */
+export function videoValido(x: unknown): VideoReel | null {
+  if (!x || typeof x !== 'object') return null;
+  const { completo, vista, portada, segundos } = x as Record<string, unknown>;
+  const id = typeof completo === 'string' ? new RegExp(`^reels/(${UUID})\\.mp4$`).exec(completo)?.[1] : undefined;
+  if (!id || vista !== `reels/${id}-vista.mp4`) return null;
+  if (portada !== `reels/${id}.webp` && portada !== `reels/${id}.jpg`) return null;
+  if (typeof segundos !== 'number' || !(segundos > 0)) return null;
+  return { completo: completo as string, vista, portada, segundos };
+}

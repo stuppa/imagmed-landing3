@@ -9,11 +9,23 @@ import type {
   FilaFaq,
   FilaMarca,
   FilaProducto,
+  FilaReel,
   Imagen,
 } from '../db/esquema';
+import { reelsDeFabrica } from '../data/reels';
 import { hero as textosHero, seccionTecnologias } from '../data/sitio';
-import { campanaActiva, productosHero, segundosHastaProximoCambio, vigente, type Colores, type Grupo } from './contenido';
-import { clientePublico, urlImagen, type Supabase } from './supabase';
+import {
+  campanaActiva,
+  duracionTexto,
+  LUGARES,
+  productosHero,
+  segundosHastaProximoCambio,
+  vigente,
+  type Colores,
+  type Grupo,
+  type Lugar,
+} from './contenido';
+import { clientePublico, urlImagen, urlVideo, type Supabase } from './supabase';
 
 // --- Filas de la base de datos: los tipos salen del esquema de Drizzle (src/db/esquema.ts) ---
 
@@ -26,6 +38,7 @@ export type {
   FilaFaq,
   FilaMarca,
   FilaProducto,
+  FilaReel,
   Imagen,
 } from '../db/esquema';
 
@@ -97,6 +110,20 @@ export interface Contacto {
   googleMapsUrl: string;
 }
 
+/** Un reel de la portada, ya con los valores de fábrica donde el admin no lo cambió. */
+export interface ReelVista {
+  titulo: string;
+  /** «1:35» */
+  duracion: string;
+  /** URLs del MP4 completo, la vista de 6 s y la portada. */
+  completo: string;
+  vista: string;
+  portada: string;
+  /** Solo el testimonio las muestra. */
+  cita: string;
+  fuente: string;
+}
+
 export interface Sitio {
   hero: Hero;
   /** Productos no ocultos de categorías visibles, en orden. */
@@ -106,6 +133,7 @@ export interface Sitio {
   marcas: { nombre: string; logo: ImagenVista | null }[];
   faq: { pregunta: string; respuesta: string }[];
   contacto: Contacto;
+  reels: Record<Lugar, ReelVista>;
   /** Segundos hasta el próximo inicio/fin programado (campañas y descuentos). */
   maxAge: number;
 }
@@ -159,18 +187,42 @@ export function aProducto(
   };
 }
 
+/** Los 4 reels: lo editado en el admin y, donde falte, lo de fábrica (src/data/reels.ts y public/reels). */
+export function aReels(filas: FilaReel[]): Record<Lugar, ReelVista> {
+  const entradas = LUGARES.map((lugar): [Lugar, ReelVista] => {
+    const fabrica = reelsDeFabrica[lugar];
+    const fila = filas.find((f) => f.lugar === lugar);
+    const v = fila?.video;
+    const archivo = `/reels/${fabrica.archivo}`;
+    return [
+      lugar,
+      {
+        titulo: fila?.titulo ?? fabrica.titulo,
+        duracion: duracionTexto(v?.segundos ?? fabrica.segundos),
+        completo: v ? urlVideo(v.completo) : `${archivo}.mp4`,
+        vista: v ? urlVideo(v.vista) : `${archivo}-vista.mp4`,
+        portada: v ? urlVideo(v.portada) : `${archivo}.webp`,
+        cita: fila?.cita ?? fabrica.cita,
+        fuente: fila?.fuente ?? fabrica.fuente,
+      },
+    ];
+  });
+  return Object.fromEntries(entradas) as Record<Lugar, ReelVista>;
+}
+
 /**
  * Todo el contenido público. Con el cliente del admin y otra fecha sirve de vista previa:
  * así se ve el sitio el día que arranca una campaña o un descuento.
  */
 export async function cargarSitio(cliente: Supabase = clientePublico(), ahora = new Date()): Promise<Sitio> {
-  const [a, c, m, p, ca, f] = await Promise.all([
+  const [a, c, m, p, ca, f, r] = await Promise.all([
     cliente.from('ajustes').select('*').single(),
     cliente.from('categorias').select('*').eq('visible', true).order('orden'),
     cliente.from('marcas').select('*').order('orden'),
     cliente.from('productos').select('*').neq('estado', 'oculto').order('orden'),
     cliente.from('campanas').select('*').gt('fin', ahora.toISOString()).order('inicio'),
     cliente.from('faq').select('*').order('orden'),
+    cliente.from('reels').select('*'),
   ]);
   const ajustes = datos<FilaAjustes>(a, 'ajustes');
   const categorias = datos<FilaCategoria[]>(c, 'categorías');
@@ -178,6 +230,9 @@ export async function cargarSitio(cliente: Supabase = clientePublico(), ahora = 
   const productos = datos<FilaProducto[]>(p, 'productos');
   const campanas = datos<FilaCampana[]>(ca, 'campañas');
   const faq = datos<FilaFaq[]>(f, 'FAQ');
+  // Un reel nunca tumba la página: si la tabla no se puede leer (p. ej. antes de aplicar su migración), van los de fábrica.
+  if (r.error) console.error('No se pudieron leer los reels de Supabase', r.error.message);
+  const reels = aReels((r.data ?? []) as FilaReel[]);
 
   const categoriaPorId = new Map(categorias.map((c) => [c.id, c]));
   const marcaPorId = new Map(marcas.map((m) => [m.id, m.nombre]));
@@ -240,6 +295,7 @@ export async function cargarSitio(cliente: Supabase = clientePublico(), ahora = 
       horario: ajustes.horario,
       googleMapsUrl: ajustes.google_maps_url,
     },
+    reels,
     maxAge: segundosHastaProximoCambio(
       [
         ...campanas.flatMap((c) => [fecha(c.inicio), fecha(c.fin)]),

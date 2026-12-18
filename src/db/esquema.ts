@@ -6,7 +6,7 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, index, integer, jsonb, pgEnum, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { anonRole, authenticatedRole, authUsers } from 'drizzle-orm/supabase';
-import type { Caja, Colores, Grupo } from '../lib/contenido';
+import { LUGARES, type Caja, type Colores, type Grupo, type VideoReel } from '../lib/contenido';
 
 /** Imagen del bucket «imagenes». */
 export interface Imagen {
@@ -186,6 +186,25 @@ export const faq = pgTable(
   () => [check('faq_pregunta_check', sql`pregunta <> ''`), lecturaPublica(sql`true`), soloAdmin()],
 );
 
+// Los 4 reels de la portada, uno por lugar. Sin fila (o con video nulo) el lugar usa src/data/reels.ts y public/reels.
+export const reels = pgTable(
+  'reels',
+  {
+    lugar: text().primaryKey(),
+    titulo: text().notNull(),
+    // Solo el testimonio las muestra.
+    cita: text().notNull().default(''),
+    fuente: text().notNull().default(''),
+    video: jsonb().$type<VideoReel>(),
+  },
+  () => [
+    check('reels_lugar_check', sql.raw(`lugar in (${LUGARES.map((l) => `'${l}'`).join(', ')})`)),
+    check('reels_titulo_check', sql`titulo <> ''`),
+    lecturaPublica(sql`true`),
+    soloAdmin(),
+  ],
+);
+
 // El equipo del panel. «super» además administra el equipo (Edge Function «equipo»); «miembro» edita el contenido.
 // RLS sin políticas y sin GRANT a anon/authenticated: solo service_role la toca (la función y scripts/admin.mjs).
 export const rolMiembro = pgEnum('rol_miembro', ['super', 'miembro']);
@@ -207,3 +226,4 @@ export type FilaProducto = typeof productos.$inferSelect;
 export type FilaCampana = typeof campanas.$inferSelect;
 export type FilaAjustes = typeof ajustes.$inferSelect;
 export type FilaFaq = typeof faq.$inferSelect;
+export type FilaReel = typeof reels.$inferSelect;
