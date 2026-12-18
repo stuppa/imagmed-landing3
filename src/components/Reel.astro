@@ -1,22 +1,25 @@
 ---
-// Reel de Instagram descargado en public/reels (ver src/data/reels.ts): mientras se ve corre una vista previa de 6 s
+// Reel de la portada (de fábrica en public/reels o subido desde el admin; ver src/data/reels.ts): mientras se ve corre una vista previa de 6 s
 // sin sonido; al tocarlo se reproduce completo, con sonido y controles, en el mismo lugar. El ancho lo pone quien lo
 // usa; oculto no baja nada: portada lazy y videos con preload="none".
 import Icono from './Icono.astro';
 
 interface Props {
-  id: string;
   titulo: string;
   duracion: string;
+  /** URLs del MP4 completo, la vista de 6 s sin audio y la portada (su primer cuadro). */
+  completo: string;
+  vista: string;
+  portada: string;
   class?: string;
 }
 
-const { id, titulo, duracion, class: clase } = Astro.props;
+const { titulo, duracion, completo, vista, portada, class: clase } = Astro.props;
 ---
 
-<div class:list={['reel reticula aspect-[9/16] bg-noche', clase]} data-completo={`/reels/${id}.mp4`}>
+<div class:list={['reel reticula aspect-[9/16] bg-noche', clase]} data-completo={completo}>
   <img
-    src={`/reels/${id}.webp`}
+    src={portada}
     alt=""
     width="360"
     height="640"
@@ -26,7 +29,7 @@ const { id, titulo, duracion, class: clase } = Astro.props;
   />
   {/* Sin poster: hasta que corre es transparente y se ve la portada, que es su primer cuadro. */}
   <video
-    src={`/reels/${id}-vista.mp4`}
+    src={vista}
     muted
     loop
     playsinline

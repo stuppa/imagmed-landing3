@@ -29,3 +29,7 @@ export const clienteAdmin = (request: Request, cookies: AstroCookies): Supabase 
 
 export const BUCKET = 'imagenes';
 export const urlImagen = (ruta: string) => `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${ruta}`;
+
+/** Bucket de los reels subidos desde el admin (MP4 de hasta 50 MB: el de imágenes solo acepta 4 MB). */
+export const BUCKET_VIDEOS = 'videos';
+export const urlVideo = (ruta: string) => `${SUPABASE_URL}/storage/v1/object/public/${BUCKET_VIDEOS}/${ruta}`;
