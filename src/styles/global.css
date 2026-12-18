@@ -189,8 +189,9 @@
     color: var(--color-marca);
   }
 
-  /* Botones del sitio (y del acceso al admin) encendidos: se vuelven una placa de rayos X, con película oscura, texto como hueso y barrido de escaneo. */
-  .btn:not(.admin:not(.acceso) .btn) {
+  /* Botones encendidos (sitio y admin): se vuelven una placa de rayos X, con película oscura, texto como hueso y barrido de escaneo.
+     Los deshabilitados no se encienden. */
+  .btn:not(:disabled) {
     --rx: #9edcff;
     -webkit-tap-highlight-color: transparent; /* el toque ya se ve como radiografía */
     @variant encendido {
@@ -210,7 +211,7 @@
       }
     }
   }
-  .btn:not(.admin:not(.acceso) .btn)::after {
+  .btn:not(:disabled)::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -223,7 +224,7 @@
     transition: opacity 0.25s ease;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .btn:not(.admin:not(.acceso) .btn) {
+    .btn:not(:disabled) {
       @variant encendido {
         &::after {
           animation: barrido-rayos 1.6s ease-in-out infinite;

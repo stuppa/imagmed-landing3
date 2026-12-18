@@ -1,28 +1,33 @@
 ---
 import { Font, Image } from 'astro:assets';
 import wordmark from '../assets/marca/imagmed-wordmark.png';
+import Icono, { type NombreIcono } from '../components/Icono.astro';
 import '../styles/global.css';
 
 interface Props {
   titulo: string;
+  /** Una frase que dice para qué sirve la página, debajo del título. */
+  descripcion?: string;
+  /** Enlace para regresar, arriba del título (p. ej. de un producto a la lista). */
+  volver?: { href: string; texto: string };
   error?: string;
   /** Para entrar/verificar: sin menú ni botón de salir. */
   sinMenu?: boolean;
 }
 
-const { titulo, error, sinMenu = false } = Astro.props;
+const { titulo, descripcion, volver, error, sinMenu = false } = Astro.props;
 // El formulario se envía a la misma URL: tras un guardado exitoso trae ?guardado aunque el siguiente envío falle.
 const guardado = Astro.url.searchParams.has('guardado') && !error;
 const ruta = Astro.url.pathname.replace(/\/+$/, '');
-const menu = [
-  { texto: 'Panel', href: '/admin' },
-  { texto: 'Productos', href: '/admin/productos' },
-  { texto: 'Categorías', href: '/admin/categorias' },
-  { texto: 'Marcas', href: '/admin/marcas' },
-  { texto: 'Hero y campañas', href: '/admin/hero' },
-  { texto: 'Reels', href: '/admin/reels' },
-  { texto: 'Contacto y FAQ', href: '/admin/contacto' },
-  ...(Astro.locals.rol === 'super' ? [{ texto: 'Equipo', href: '/admin/equipo' }] : []),
+const menu: { texto: string; href: string; icono: NombreIcono }[] = [
+  { texto: 'Inicio', href: '/admin', icono: 'casa' },
+  { texto: 'Productos', href: '/admin/productos', icono: 'caja' },
+  { texto: 'Categorías', href: '/admin/categorias', icono: 'carpeta' },
+  { texto: 'Marcas', href: '/admin/marcas', icono: 'etiqueta' },
+  { texto: 'Portada y campañas', href: '/admin/hero', icono: 'imagen' },
+  { texto: 'Reels', href: '/admin/reels', icono: 'play' },
+  { texto: 'Contacto y preguntas', href: '/admin/contacto', icono: 'mensaje' },
+  ...(Astro.locals.rol === 'super' ? [{ texto: 'Equipo', href: '/admin/equipo', icono: 'usuarios' as const }] : []),
 ];
 const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.startsWith(href));
 ---
@@ -36,65 +41,97 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     <title>{titulo} · Admin Imagmed</title>
     <Font cssVariable="--font-source-sans" preload />
   </head>
-  <body class:list={['admin', sinMenu && 'acceso oscuro']}>
+  {/* Gris carbón neutro: ni blanco (cansaba la vista) ni todo azul (nada resaltaba). El azul queda para lo que se toca. */}
+  <body class:list={['admin', sinMenu && 'acceso oscuro']} data-sin-guardar={Astro.request.method === 'POST' && error ? '' : undefined}>
     {
-      !sinMenu && (
-        <header class="oscuro border-b border-(--linea)">
-          <div class="contenedor flex flex-wrap items-center gap-x-6 gap-y-2 py-3">
-            <a href="/admin" class="font-bold tracking-tight">
-              Imagmed <span class="texto-suave font-normal">admin</span>
+      sinMenu ? (
+        <main class="contenedor flex min-h-dvh max-w-md flex-col justify-center py-8">
+          <Image src={wordmark} alt="Imagmed" width={160} densities={[1, 2]} loading="eager" class="mx-auto mb-8 h-auto w-36" />
+          <p class="etiqueta mb-2 text-center">Panel de administración</p>
+          <h1 class="text-center text-2xl font-semibold tracking-tight lg:text-3xl">{titulo}</h1>
+          {error && (
+            <p class="aviso aviso-error" role="alert">
+              {error}
+            </p>
+          )}
+          <slot />
+        </main>
+      ) : (
+        <div class="armazon">
+          <header class="lateral">
+            <a href="/admin" class="logo" aria-label="Inicio del panel">
+              <Image src={wordmark} alt="Imagmed" width={120} densities={[1, 2]} loading="eager" class="h-auto w-24" />
+              <span>Panel</span>
             </a>
-            <nav aria-label="Admin" class="flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem]">
-              {menu.map((m) => (
-                <a
-                  href={m.href}
-                  aria-current={activo(m.href) ? 'page' : undefined}
-                  class="texto-suave py-1 hover:text-white aria-[current=page]:text-white aria-[current=page]:underline aria-[current=page]:underline-offset-8"
-                >
-                  {m.texto}
-                </a>
-              ))}
+            {/* En celular el menú se abre con este botón (popover nativo); en escritorio siempre está a la vista. */}
+            <button class="boton-menu" popovertarget="menu-admin" aria-label="Abrir el menú">
+              <Icono nombre="menu" class="size-5" />
+              Menú
+            </button>
+            <nav id="menu-admin" popover aria-label="Admin" class="menu">
+              <ul role="list">
+                {menu.map((m) => (
+                  <li>
+                    <a href={m.href} aria-current={activo(m.href) ? 'page' : undefined}>
+                      <Icono nombre={m.icono} class="size-5" />
+                      {m.texto}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <ul role="list" class="menu-pie">
+                <li>
+                  <a href="/" target="_blank" rel="noopener">
+                    <Icono nombre="externo" class="size-5" />
+                    Ver el sitio
+                  </a>
+                </li>
+                <li>
+                  <form method="post" action="/admin/salir">
+                    <button>
+                      <Icono nombre="salir" class="size-5" />
+                      Salir
+                    </button>
+                  </form>
+                </li>
+              </ul>
             </nav>
-            <div class="ml-auto flex items-center gap-5 text-[0.9375rem]">
-              <a href="/" target="_blank" rel="noopener" class="texto-suave hover:text-white">
-                Ver sitio ↗
+          </header>
+          <main class="contenido">
+            {volver && (
+              <a href={volver.href} class="volver">
+                <Icono nombre="atras" class="size-4" />
+                {volver.texto}
               </a>
-              <form method="post" action="/admin/salir">
-                <button class="texto-suave hover:text-white">Salir</button>
-              </form>
+            )}
+            <div class="cabecera">
+              <div>
+                <h1>{titulo}</h1>
+                {descripcion && <p class="descripcion">{descripcion}</p>}
+              </div>
+              <div class="acciones-cabecera">
+                <slot name="acciones" />
+              </div>
             </div>
-          </div>
-        </header>
+            {guardado && (
+              <p class="aviso aviso-ok" role="status">
+                <Icono nombre="check" class="size-5 flex-none" />
+                {Astro.url.searchParams.get('guardado') === 'tarde'
+                  ? 'Guardado, pero el sitio público puede tardar hasta un día en mostrarlo.'
+                  : 'Guardado. El sitio ya muestra el cambio.'}
+              </p>
+            )}
+            {error && (
+              <p class="aviso aviso-error" role="alert">
+                <Icono nombre="alerta" class="size-5 flex-none" />
+                {error}
+              </p>
+            )}
+            <slot />
+          </main>
+        </div>
       )
     }
-    <main class:list={['contenedor py-8 lg:py-12', sinMenu && 'flex min-h-dvh max-w-md flex-col justify-center']}>
-      {
-        sinMenu && (
-          <>
-            <Image src={wordmark} alt="Imagmed" width={160} densities={[1, 2]} loading="eager" class="mx-auto mb-8 h-auto w-36" />
-            <p class="etiqueta mb-2 text-center">Panel de administración</p>
-          </>
-        )
-      }
-      <h1 class:list={['text-2xl font-semibold tracking-tight lg:text-3xl', sinMenu && 'text-center']}>{titulo}</h1>
-      {
-        guardado && (
-          <p class="aviso aviso-ok" role="status">
-            {Astro.url.searchParams.get('guardado') === 'tarde'
-              ? 'Guardado, pero el sitio público puede tardar hasta un día en mostrarlo.'
-              : 'Guardado. El sitio público ya muestra el cambio.'}
-          </p>
-        )
-      }
-      {
-        error && (
-          <p class="aviso aviso-error" role="alert">
-            {error}
-          </p>
-        )
-      }
-      <slot />
-    </main>
     <script>
       // Al enviar: un formulario a la vez (con varios clics se subía la misma imagen varias veces) y un indicador mientras
       // guarda. Las imágenes de más de 4 MB se frenan aquí: Vercel corta el envío a los 4.5 MB con su propia página de error.
@@ -127,6 +164,7 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
         }
         form.setAttribute('aria-busy', 'true');
         e.submitter?.insertAdjacentHTML('afterbegin', '<span class="girando" aria-hidden="true"></span>');
+        marcar(form, false);
       });
 
       // Al volver con «atrás» el navegador puede restaurar la página tal cual la dejó: que se pueda guardar otra vez.
@@ -135,35 +173,326 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
         document.querySelectorAll('form[aria-busy]').forEach((f) => f.removeAttribute('aria-busy'));
         document.querySelectorAll('.girando').forEach((s) => s.remove());
       });
+
+      // Formularios con barra de guardar: «Cambios sin guardar» en la barra, «Cancelar» (reset) solo con cambios y aviso
+      // del navegador si se sale de la página sin guardar. Si el guardado falló, lo que se ve aún no está guardado.
+      const conBarra = (el: EventTarget | null) =>
+        el instanceof Element ? (el.closest('form')?.querySelector('.barra-guardar') ? el.closest('form') : null) : null;
+      function marcar(form: HTMLFormElement, cambios: boolean) {
+        form.toggleAttribute('data-cambios', cambios);
+        form.querySelectorAll<HTMLButtonElement>('.barra-guardar button[type="reset"]').forEach((b) => (b.disabled = !cambios));
+      }
+      const sinGuardar = document.body.hasAttribute('data-sin-guardar');
+      document.querySelectorAll<HTMLFormElement>('form:has(.barra-guardar)').forEach((f) => marcar(f, sinGuardar));
+      for (const tipo of ['input', 'change']) {
+        addEventListener(tipo, (e) => {
+          const form = conBarra(e.target);
+          if (form) marcar(form, true);
+        });
+      }
+      addEventListener('reset', (e) => {
+        const form = e.target as HTMLFormElement;
+        if (form.querySelector('.barra-guardar')) marcar(form, false);
+        // En las filas plegables (categorías, marcas), cancelar también la cierra.
+        form.closest('details.fila')?.removeAttribute('open');
+      });
+      // «Cancelar» que vuelve a la lista: el usuario ya eligió descartar, no se le pregunta otra vez.
+      addEventListener('click', (e) => {
+        if ((e.target as Element).closest?.('[data-descartar]')) {
+          document.querySelectorAll<HTMLFormElement>('form[data-cambios]').forEach((f) => marcar(f, false));
+        }
+      });
+      addEventListener('beforeunload', (e) => {
+        if (document.querySelector('form[data-cambios]:not([aria-busy])')) e.preventDefault();
+      });
     </script>
   </body>
 </html>
 
 <style is:global>
-  /* Estilos compartidos de los formularios y tablas del admin. */
+  /* Admin: azules de marca en tono medio (ni el marino casi negro ni blanco): descansa la vista y se sigue leyendo al sol.
+     Tarjetas de vidrio con esquinas amplias; lo importante en tarjetas claras (hielo) con texto marino. */
+  .admin:not(.acceso) {
+    --superficie: rgb(255 255 255 / 0.08);
+    --superficie-alta: rgb(255 255 255 / 0.13);
+    --campo: rgb(4 18 40 / 0.32);
+    --linea: rgb(255 255 255 / 0.14);
+    --borde-campo: rgb(255 255 255 / 0.24);
+    --hielo: #eaf2fb;
+    --tinta: #0b2545;
+    --texto: #e8eef7;
+    --titulo: #ffffff;
+    --suave: #c3d1e3;
+    --acento: #6cd0ff;
+    --acento-fin: #9ee4ff;
+    --foco: #6cd0ff;
+    --rx: #9edcff;
+    background:
+      radial-gradient(70rem 45rem at 100% -10%, rgb(0 182 248 / 0.2), transparent 60%),
+      radial-gradient(60rem 45rem at -10% 110%, rgb(0 102 221 / 0.3), transparent 60%),
+      linear-gradient(160deg, #26497a, #1c3a63 55%, #183357);
+    background-attachment: fixed;
+    color: var(--texto);
+  }
+  :root:has(.admin:not(.acceso)) {
+    background-color: #1c3a63; /* lo que asoma al estirar la página */
+  }
   .admin {
+    --ok: #86efac;
+    --peligro: #fca5a5;
+    --alerta: #fcd34d;
+    color-scheme: dark; /* calendarios, listas y casillas nativas en oscuro */
     font-size: 1rem;
   }
+  .admin :is(h1, h2, h3) {
+    color: var(--titulo, var(--color-roto));
+  }
+
+  /* Armazón: menú a la izquierda en escritorio (tarjeta de vidrio flotante); barra arriba con «Menú» en celular. */
+  .admin .armazon {
+    min-height: 100dvh;
+  }
+  .admin .lateral {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid var(--linea);
+    background: rgb(20 44 78 / 0.94);
+  }
+  .admin .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+  }
+  .admin .logo span {
+    padding: 0.0625rem 0.5rem;
+    border-radius: 999px;
+    background: var(--superficie-alta);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--suave);
+  }
+  .admin .boton-menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--borde-campo);
+    border-radius: 999px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  /* El menú en celular: hoja que baja desde arriba. */
+  .admin .menu {
+    inset: 4rem 0.75rem auto auto;
+    width: min(18rem, calc(100vw - 1.5rem));
+    margin: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--linea);
+    border-radius: 1.25rem;
+    background: #1d3d68;
+    color: var(--texto);
+    box-shadow: 0 1rem 3rem rgb(0 10 30 / 0.5);
+  }
+  .admin .menu ul {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .admin .menu :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    color: var(--texto);
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  .admin .menu :is(a, button):hover {
+    background: var(--superficie-alta);
+    color: var(--titulo);
+  }
+  /* Sección actual: pastilla clara, como la pestaña activa de la referencia. */
+  .admin .menu a[aria-current='page'] {
+    background: var(--hielo);
+    color: var(--tinta);
+    font-weight: 700;
+  }
+  .admin .menu a[aria-current='page'] svg {
+    color: var(--color-marca);
+  }
+  .admin .menu-pie {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--linea);
+  }
+  @media (width >= 64rem) {
+    .admin .armazon {
+      display: grid;
+      grid-template-columns: 17rem minmax(0, 1fr);
+    }
+    .admin .lateral {
+      top: 0.75rem;
+      height: calc(100dvh - 1.5rem);
+      margin: 0.75rem 0 0.75rem 0.75rem;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 1.75rem;
+      padding: 1.5rem 0.875rem;
+      border: 1px solid var(--linea);
+      border-radius: 1.75rem;
+      background: rgb(8 26 54 / 0.35);
+      box-shadow: 0 1.5rem 3rem rgb(0 10 30 / 0.25);
+    }
+    .admin .logo {
+      padding-inline: 0.75rem;
+    }
+    .admin .boton-menu {
+      display: none;
+    }
+    /* En escritorio el popover se queda en su lugar, siempre abierto. */
+    .admin .menu {
+      position: static;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
+      width: auto;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      overflow: visible;
+    }
+  }
+
+  .admin .contenido {
+    width: min(100% - 2rem, 90rem);
+    margin-inline: auto;
+    padding-block: 1.5rem 4rem;
+  }
+  @media (width >= 64rem) {
+    .admin .contenido {
+      width: min(100% - 4rem, 90rem);
+      padding-block: 2.25rem 5rem;
+    }
+  }
+  .admin .volver {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.5rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--acento);
+  }
+  .admin .volver:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* Cabecera de cada página: título grande, para qué sirve y su acción principal a la derecha. */
+  .admin .cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+  }
+  .admin .cabecera h1 {
+    font-size: clamp(1.875rem, 1.4rem + 1.6vw, 2.75rem);
+    line-height: 1.1;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .admin .descripcion {
+    margin-top: 0.5rem;
+    max-width: 60ch;
+    font-size: 1.0625rem;
+    color: var(--suave);
+  }
+  .admin .acciones-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .admin .acciones-cabecera:empty {
+    display: none;
+  }
+
   .admin .panel {
     margin-top: 1.5rem;
     padding: 1.25rem;
-    border: 1px solid rgb(11 18 32 / 0.1);
-    border-radius: 0.75rem;
-    background: #fff;
+    border: 1px solid var(--linea);
+    border-radius: 1.5rem;
+    background: var(--superficie);
   }
   @media (width >= 48rem) {
     .admin .panel {
-      padding: 1.75rem;
+      padding: 1.75rem 2rem;
     }
   }
-  .admin .panel > h2 {
-    margin-bottom: 1rem;
-    font-size: 1.125rem;
+  /* Tarjeta clara para lo más importante de una pantalla (como en la referencia). */
+  .admin .panel-claro {
+    border-color: transparent;
+    background: var(--hielo);
+    color: var(--tinta);
+    --suave: #42556e;
+    --titulo: var(--tinta);
+    --acento: var(--color-marca);
+  }
+  .admin .panel-claro .btn-secundario {
+    border-color: rgb(11 37 69 / 0.35);
+    color: var(--tinta);
+  }
+  .admin .panel > h2,
+  .admin .panel > summary h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.25rem;
     font-weight: 600;
+  }
+  .admin .panel > h2 {
+    margin-bottom: 1.25rem;
+  }
+  .admin .panel > h2:has(+ .ayuda-seccion) {
+    margin-bottom: 0.25rem;
+  }
+  .admin .ayuda-seccion {
+    margin-bottom: 1.25rem;
+    font-size: 0.9375rem;
+    color: var(--suave);
+  }
+  /* Número de paso en los formularios largos: guía el orden en que se llena. */
+  .admin .paso {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--hielo);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--tinta);
   }
   .admin .rejilla {
     display: grid;
-    gap: 1rem;
+    gap: 1.25rem;
   }
   @media (width >= 48rem) {
     .admin .rejilla {
@@ -176,18 +505,52 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
   .admin label,
   .admin .rotulo {
     display: block;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     font-weight: 600;
+    color: var(--titulo, inherit);
+  }
+  .admin .obligatorio {
+    margin-inline-start: 0.375rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--superficie-alta);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--suave);
   }
   .admin :is(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) {
     display: block;
     width: 100%;
+    min-height: 3rem; /* cómodo para el dedo */
     margin-top: 0.375rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid rgb(11 18 32 / 0.2);
-    border-radius: 0.5rem;
-    background: #fff;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--borde-campo, rgb(255 255 255 / 0.2));
+    border-radius: 0.875rem;
+    background: var(--campo, rgb(255 255 255 / 0.05));
+    color: var(--texto, inherit);
     font-weight: 400;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  .admin :is(input, select, textarea):focus {
+    border-color: var(--acento);
+  }
+  .admin :is(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea):focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(108 208 255 / 0.35);
+  }
+  .admin ::placeholder {
+    color: rgb(195 209 227 / 0.6);
+  }
+  .admin option {
+    background: #1d3d68;
+    color: #e8eef7;
+  }
+  .admin :is(input[type='checkbox'], input[type='radio']) {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-marca);
   }
   .admin textarea {
     min-height: 6rem;
@@ -195,41 +558,117 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
   }
   .admin input[type='file'] {
     display: block;
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+  .admin input[type='file']::file-selector-button {
+    margin-inline-end: 0.75rem;
+    padding: 0.625rem 1.125rem;
+    border: 1px solid var(--borde-campo);
+    border-radius: 999px;
+    background: var(--hielo);
+    color: var(--tinta);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .admin .ayuda {
     margin-top: 0.375rem;
     font-size: 0.875rem;
     font-weight: 400;
-  }
-  .admin .ayuda {
-    margin-top: 0.25rem;
-    font-size: 0.8125rem;
-    font-weight: 400;
-    color: var(--color-gris);
+    color: var(--suave);
   }
   .admin .opcion {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.625rem;
+    min-height: 2.75rem;
     font-weight: 400;
+    cursor: pointer;
   }
+  .admin code {
+    padding: 0.0625rem 0.3rem;
+    border-radius: 0.25rem;
+    background: var(--superficie-alta);
+    font-size: 0.9em;
+  }
+
+  /* Elegir una opción con tarjetas (estado del producto): la elegida se vuelve clara, se ve de un vistazo. */
+  .admin .tarjetas-opcion {
+    display: grid;
+    gap: 0.75rem;
+  }
+  @media (width >= 48rem) {
+    .admin .tarjetas-opcion {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .admin .tarjeta-opcion {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: 0.25rem 0.75rem;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--borde-campo);
+    border-radius: 1.25rem;
+    background: var(--campo);
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+  .admin .tarjeta-opcion:hover {
+    border-color: rgb(255 255 255 / 0.45);
+  }
+  .admin .tarjeta-opcion:has(:checked) {
+    border-color: transparent;
+    background: var(--hielo);
+    color: var(--tinta);
+  }
+  .admin .tarjeta-opcion input {
+    margin-top: 0.2rem;
+  }
+  .admin .tarjeta-opcion strong {
+    font-weight: 700;
+    color: inherit;
+  }
+  .admin .tarjeta-opcion small {
+    grid-column: 2;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    opacity: 0.85;
+  }
+
+  /* Botones: los mismos de la landing (mayúsculas, escuadra y placa de rayos X al pasar), un poco más compactos. */
   .admin .btn {
-    min-height: 2.5rem;
-    padding: 0.5rem 1.25rem;
-    letter-spacing: 0.08em;
+    min-height: 2.75rem;
+    padding: 0.625rem 1.375rem;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+  }
+  .admin .btn svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: none;
   }
   .admin .btn-secundario {
-    border-color: rgb(11 18 32 / 0.25);
-    color: var(--color-tinta);
-  }
-  .admin .btn-secundario:hover {
-    border-color: var(--color-tinta);
+    border-color: rgb(255 255 255 / 0.35);
+    color: #fff;
   }
   .admin .btn-peligro {
-    border-color: #b42318;
-    color: #b42318;
+    border-color: rgb(252 165 165 / 0.6);
+    color: var(--peligro);
   }
   .admin .btn-peligro:enabled:hover {
-    background: #b42318;
+    border-color: #dc2626;
+    background: #dc2626;
     color: #fff;
+    text-shadow: none;
+    box-shadow: none;
+  }
+  .admin .btn-peligro::after {
+    content: none;
   }
   .admin :is(.btn, .chip):disabled {
     opacity: 0.4;
@@ -239,22 +678,181 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
+    gap: 1rem;
     margin-top: 1.5rem;
   }
-  .admin .aviso {
-    margin-top: 1rem;
-    padding: 0.75rem 1rem;
-    border-radius: 0.5rem;
+
+  /* Barra de guardar: siempre a la vista al pie de la pantalla mientras se edita su formulario. */
+  .admin .barra-guardar {
+    position: sticky;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--borde-campo);
+    border-radius: 1.25rem;
+    background: rgb(22 48 86 / 0.96);
+    box-shadow: 0 -0.5rem 2.5rem rgb(0 10 30 / 0.45);
+  }
+  .admin .barra-guardar .sin-guardar {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline-end: auto;
     font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--alerta);
+  }
+  .admin .barra-guardar .sin-guardar::before {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .admin form[data-cambios] .barra-guardar .sin-guardar {
+    display: inline-flex;
+  }
+  @media (width < 40rem) {
+    .admin .barra-guardar .btn {
+      flex: 1;
+      padding-inline: 0.75rem;
+    }
+    .admin .barra-guardar .sin-guardar {
+      flex-basis: 100%;
+    }
+  }
+
+  /* Explicaciones plegadas: a la vista solo lo esencial; el resto, al abrir «Más información». */
+  .admin details > summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  .admin details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .admin details.info {
+    margin-top: 0.375rem;
+    font-size: 0.875rem;
+    color: var(--suave);
+  }
+  .admin details.info > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2rem;
+    font-weight: 600;
+    color: var(--acento);
+  }
+  .admin details.info > :not(summary) {
+    margin-top: 0.25rem;
+    max-width: 70ch;
+  }
+  .admin details.info > p + p {
+    margin-top: 0.5rem;
+  }
+  /* Flecha que gira al abrir, en «Más información», en las secciones plegables y en las filas. */
+  .admin :is(details.info, details.plegable, details.fila, details.pregunta) > summary::after {
+    content: '';
+    flex: none;
+    width: 0.45em;
+    height: 0.45em;
+    margin-inline: 0.25em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    rotate: 45deg;
+    translate: 0 -0.15em;
+    transition: rotate 0.2s;
+  }
+  .admin :is(details.info, details.plegable, details.fila, details.pregunta)[open] > summary::after {
+    rotate: -135deg;
+    translate: 0 0.1em;
+  }
+  /* Secciones poco usadas de un formulario largo: cerradas, con un resumen de lo que tienen. */
+  .admin details.plegable > summary,
+  .admin details.fila > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    min-height: 2.75rem;
+  }
+  .admin details.plegable > summary::after,
+  .admin details.fila > summary::after,
+  .admin details.pregunta > summary::after {
+    margin-inline-start: auto;
+    color: var(--suave);
+  }
+  .admin details.plegable[open] > summary {
+    margin-bottom: 1.25rem;
+  }
+  .admin .resumen {
+    font-size: 0.875rem;
+    color: var(--suave);
+  }
+  /* Filas plegables de categorías y marcas: una línea con lo esencial; al abrir, su formulario. */
+  .admin details.fila {
+    margin-top: 0.625rem;
+    padding-block: 0.5rem;
+  }
+  @media (width >= 48rem) {
+    .admin details.fila {
+      padding: 0.5rem 1.5rem;
+    }
+  }
+  .admin details.fila[open] {
+    padding-bottom: 1.5rem;
+    border-color: var(--borde-campo);
+    background: var(--superficie-alta);
+  }
+  .admin details.fila > summary:hover {
+    color: var(--titulo);
+  }
+  /* «Editar» a la derecha de cada fila cerrada: deja claro que la fila se abre. */
+  .admin .accion-fila {
+    margin-inline-start: auto;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--acento);
+  }
+  .admin details.fila[open] .accion-fila {
+    visibility: hidden;
+  }
+  .admin details.fila > summary:has(.accion-fila)::after {
+    margin-inline-start: 0;
+    color: var(--acento);
+  }
+  .admin details.fila > form {
+    margin-top: 1rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--linea);
+  }
+
+  .admin .aviso {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-top: 1.25rem;
+    padding: 0.875rem 1.125rem;
+    border: 1px solid;
+    border-radius: 1rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
   }
   .admin .aviso-ok {
-    background: #e7f6ec;
-    color: #0f5132;
+    border-color: rgb(134 239 172 / 0.45);
+    background: rgb(34 197 94 / 0.16);
+    color: var(--ok);
   }
   .admin .aviso-error {
-    background: #fdecea;
-    color: #8a1c13;
+    border-color: rgb(252 165 165 / 0.5);
+    background: rgb(220 38 38 / 0.2);
+    color: #fecaca;
   }
   .admin .tabla {
     width: 100%;
@@ -262,51 +860,79 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     font-size: 0.9375rem;
   }
   .admin .tabla :is(th, td) {
-    padding: 0.625rem 0.5rem;
-    border-bottom: 1px solid rgb(11 18 32 / 0.08);
+    padding: 0.75rem 0.625rem;
+    border-bottom: 1px solid var(--linea);
     text-align: left;
     vertical-align: middle;
+  }
+  .admin .tabla tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .admin .tabla tbody tr:hover {
+    background: rgb(255 255 255 / 0.04);
   }
   .admin .tabla th {
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-gris);
+    color: var(--suave);
   }
   .admin .scroll {
     overflow-x: auto;
   }
   .admin .chip {
-    display: inline-block;
-    padding: 0.125rem 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.625rem;
     border-radius: 999px;
-    background: rgb(11 18 32 / 0.06);
+    background: var(--superficie-alta, rgb(255 255 255 / 0.1));
     font-size: 0.8125rem;
     white-space: nowrap;
   }
+  .admin button.chip {
+    min-height: 2rem;
+    cursor: pointer;
+  }
+  /* Número de orden en las filas: mismo ancho con uno o dos dígitos. */
+  .admin .chip.orden {
+    min-width: 2rem;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
   .admin .chip-azul {
-    background: color-mix(in srgb, var(--color-marca) 12%, transparent);
-    color: var(--color-marca);
+    background: rgb(108 208 255 / 0.2);
+    color: #bfeaff;
   }
   .admin .chip-rojo {
-    background: #fdecea;
-    color: #8a1c13;
+    background: rgb(248 113 113 / 0.22);
+    color: #fecaca;
   }
   .admin .chip-verde {
-    background: #e7f6ec;
-    color: #0f5132;
+    background: rgb(74 222 128 / 0.2);
+    color: #bbf7d0;
   }
+  .admin .chip-amarillo {
+    background: rgb(251 191 36 / 0.2);
+    color: #fde68a;
+  }
+  /* Fotos de producto sobre hielo, como en el catálogo del sitio: se distinguen bien al sol. */
   .admin .miniatura {
     width: 3.5rem;
     height: 3.5rem;
     object-fit: contain;
-    border-radius: 0.375rem;
-    background: var(--color-roto);
+    border-radius: 0.875rem;
+    background: var(--hielo, #eaf2fb);
   }
+  .admin a.enlace {
+    color: var(--acento);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   /* Entrar y verificar: placa oscura de monitor. Solo CSS (gradientes + una animación de translate), sin imágenes extra. */
   .admin.acceso {
-    color-scheme: dark; /* autocompletado y controles nativos en oscuro */
     isolation: isolate;
   }
   /* Rejilla de monitor con resplandor azul, desvanecida hacia las orillas. */
@@ -348,21 +974,9 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
     border-radius: 0;
     background: rgb(0 26 64 / 0.85); /* --color-noche, deja ver el escaneo por detrás */
   }
-  .admin.acceso :is(input:not([type='checkbox'], [type='radio'], [type='file'])) {
-    min-height: 2.75rem; /* 44 px, cómodo para el dedo */
-    border-color: rgb(255 255 255 / 0.18);
-    background: rgb(255 255 255 / 0.04);
-  }
-  .admin.acceso .btn {
-    min-height: 2.75rem;
-  }
   .admin.acceso .aviso {
+    justify-content: center;
     text-align: center;
-  }
-  .admin.acceso .aviso-error {
-    border: 1px solid rgb(255 180 171 / 0.3);
-    background: rgb(180 35 24 / 0.18);
-    color: #ffb4ab;
   }
   .admin.acceso .ayuda {
     color: var(--suave);
@@ -370,12 +984,7 @@ const activo = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.s
   .admin.acceso .reticula + .ayuda {
     margin-top: 1rem; /* aire para la escuadra */
   }
-  .admin a.enlace {
-    color: var(--color-marca);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  /* Formulario guardando (script de abajo). */
+  /* Formulario guardando (script de arriba). */
   .admin form[aria-busy='true'] {
     cursor: progress;
   }

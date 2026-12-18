@@ -1,5 +1,7 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
+import Icono from '../../../components/Icono.astro';
+import Medidas from '../../../components/admin/Medidas.astro';
 import { borrarImagenes, casilla, ErrorAdmin, procesarFormulario, revisar, subirImagen, texto } from '../../../lib/admin';
 import { aFechaLocal, deFechaLocal, formatoFecha } from '../../../lib/contenido';
 import { urlImagen } from '../../../lib/supabase';
@@ -109,25 +111,21 @@ const colores = existente?.imagen.colores;
 
 <Admin
   titulo={nueva ? 'Nueva campaña' : (existente?.nombre ?? 'Campaña')}
+  descripcion="Un diseño especial que cubre la portada entre dos fechas. Al terminar, la portada vuelve sola a la normal."
+  volver={{ href: '/admin/hero', texto: 'Portada y campañas' }}
   error={[resultado, perdido && 'Vuelve a elegir el diseño de fondo: el navegador no lo conserva cuando el guardado falla.'].filter(Boolean).join(' ')}
 >
-  <p class="mt-2">
-    <a href="/admin/hero" class="enlace">← Hero y campañas</a>
-    {
-      existente && (
-        <>
-          <span class="mx-2 opacity-30">|</span>
-          <a href={`/admin/vista-previa?campana=${existente.id}`} target="_blank" class="enlace">
-            Vista previa ↗
-          </a>
-        </>
-      )
-    }
-  </p>
+  {
+    existente && (
+      <a slot="acciones" href={`/admin/vista-previa?campana=${existente.id}`} target="_blank" class="btn btn-secundario">
+        <Icono nombre="ojo" /> Ver en el sitio
+      </a>
+    )
+  }
 
   <form method="post" enctype="multipart/form-data" data-otras={JSON.stringify(otras)}>
     <section class="panel">
-      <h2>Cuándo</h2>
+      <h2><span class="paso">1</span> ¿Cuándo se ve?</h2>
       <div class="rejilla">
         <label class="ancho">
           Nombre interno
@@ -143,11 +141,11 @@ const colores = existente?.imagen.colores;
           <input type="datetime-local" name="fin" value={v.fin} required />
         </label>
       </div>
-      <p class="ayuda">Horas del centro de México. Al terminar, el hero vuelve solo al diseño por defecto.</p>
+      <p class="ayuda">Horas del centro de México.</p>
     </section>
 
     <section class="panel">
-      <h2>Diseño de fondo</h2>
+      <h2><span class="paso">2</span> Diseño de fondo</h2>
       <div class="flex flex-wrap items-start gap-6">
         {existente && <img src={urlImagen(existente.imagen.ruta)} alt="" class="w-64 rounded-md" />}
         <div class="grid flex-1 gap-4">
@@ -155,16 +153,20 @@ const colores = existente?.imagen.colores;
             {existente ? 'Reemplazar diseño' : 'Diseño de la campaña'}
             <input type="file" name="imagen" accept="image/png,image/jpeg,image/webp,image/avif" required={!existente} />
             {perdido && <span class="aviso aviso-error mt-2! block">No se guardó «{perdido}»: vuelve a elegirlo.</span>}
-            <p class="ayuda">
-              JPG o PNG horizontal de <strong>1920×1080 px</strong> (16:9; mínimo 1600 px de ancho). Máximo 4 MB. Cubre todo el hero y
-              encima van el título, los botones y los productos que rotan: usa colores, texturas o ilustraciones, y escribe la
-              promoción en «Textos y botones», no en la imagen. En celular el sitio muestra el centro del diseño.
-            </p>
+            <Medidas medida="1920 × 1080 px (horizontal)" detalle="JPG o PNG · mínimo 1600 px de ancho · máximo 4 MB" />
+            <details class="info">
+              <summary>Más información</summary>
+              <p>
+                Cubre toda la portada y encima van el título, los botones y los productos que rotan:
+                usa colores, texturas o ilustraciones, y escribe la promoción en «Textos y botones», no en la imagen. En celular el
+                sitio muestra el centro del diseño.
+              </p>
+            </details>
           </label>
           {
             colores && (
               <div class="ayuda flex flex-wrap items-center gap-x-5 gap-y-2" role="status">
-                <span>El hero se pinta solo con:</span>
+                <span>La portada toma estos colores del diseño:</span>
                 <span class="inline-flex items-center gap-2">
                   <span class="muestra" style={`background: ${colores.acento}`} />
                   acento
@@ -182,17 +184,21 @@ const colores = existente?.imagen.colores;
               <input type="checkbox" name="mostrar_productos" checked={v.mostrar_productos} />
               Mostrar los productos que rotan encima del diseño
             </label>
-            <p class="ayuda">
-              Encendido, rotan los de «Productos que rotan», con sombra o brillo para que resalten sobre cualquier diseño.
-              Apágalo si el diseño ya trae sus propios productos: se ve solo el diseño con el texto y los botones.
-            </p>
+            <p class="ayuda">Apágalo si el diseño ya trae sus propios productos.</p>
+            <details class="info">
+              <summary>Más información</summary>
+              <p>
+                Encendido, rotan los de «Productos que rotan», con sombra o brillo para que resalten sobre cualquier diseño.
+                Apagado, se ve solo el diseño con el texto y los botones.
+              </p>
+            </details>
           </div>
         </div>
       </div>
     </section>
 
     <section class="panel">
-      <h2>Textos y botones</h2>
+      <h2><span class="paso">3</span> Textos y botones</h2>
       <div class="rejilla">
         <label>
           Etiqueta
@@ -210,10 +216,13 @@ const colores = existente?.imagen.colores;
               ))
             }
           </select>
-          <p class="ayuda">
-            El botón principal abre WhatsApp con un mensaje que ya nombra este producto, y el secundario abre el formulario de demo
-            con él elegido. Sin número de WhatsApp en «Contacto y FAQ», el principal también lleva al formulario.
-          </p>
+          <details class="info">
+            <summary>¿Qué hace?</summary>
+            <p>
+              El botón principal abre WhatsApp con un mensaje que ya nombra este producto, y el secundario abre el formulario de
+              demo con él elegido. Sin número de WhatsApp en «Contacto y FAQ», el principal también lleva al formulario.
+            </p>
+          </details>
         </label>
         <label class="ancho">
           Título
@@ -235,15 +244,16 @@ const colores = existente?.imagen.colores;
       </div>
     </section>
 
-    <div class="acciones">
+    <div class="barra-guardar">
+      <span class="sin-guardar">Cambios sin guardar</span>
+      <a href="/admin/hero" class="btn btn-secundario" data-descartar>Cancelar</a>
       <button name="accion" value="guardar" class="btn btn-primario">Guardar</button>
-      <a href="/admin/hero" class="btn btn-secundario">Cancelar</a>
     </div>
   </form>
 
   {
     existente && (
-      <form method="post" class="mt-10 border-t border-slate-200 pt-6" onsubmit="return confirm('¿Borrar esta campaña?')">
+      <form method="post" class="mt-10 border-t border-(--linea) pt-6" onsubmit="return confirm('¿Borrar esta campaña?')">
         <input type="hidden" name="accion" value="borrar" />
         <button class="btn btn-peligro">Borrar campaña</button>
       </form>
@@ -278,7 +288,7 @@ const colores = existente?.imagen.colores;
     display: inline-block;
     width: 1.25rem;
     height: 1.25rem;
-    border: 1px solid rgb(11 18 32 / 0.2);
+    border: 1px solid rgb(255 255 255 / 0.3);
     border-radius: 0.25rem;
   }
 </style>

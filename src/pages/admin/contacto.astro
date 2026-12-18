@@ -66,7 +66,7 @@ const filasFaq = [
 ];
 ---
 
-<Admin titulo="Contacto y FAQ" error={resultado}>
+<Admin titulo="Contacto y preguntas" descripcion="Cómo te encuentran los clientes: WhatsApp, teléfono, dirección y las preguntas frecuentes." error={resultado}>
   <form method="post" class="panel">
     <h2>Datos de contacto</h2>
     <p class="ayuda mb-4">Un dato vacío oculta su botón o enlace en el sitio.</p>
@@ -103,43 +103,54 @@ const filasFaq = [
         <input type="url" name="google_maps_url" value={v.google_maps_url} />
       </label>
     </div>
-    <div class="acciones">
+    <div class="barra-guardar">
+      <span class="sin-guardar">Cambios sin guardar</span>
+      <button type="reset" class="btn btn-secundario">Cancelar</button>
       <button name="accion" value="contacto" class="btn btn-primario">Guardar contacto</button>
     </div>
   </form>
 
   <form method="post" class="panel" id="faq">
     <h2>Preguntas frecuentes</h2>
-    <p class="ayuda mb-4">Menor orden primero. Una pregunta sin respuesta no se muestra en el sitio.</p>
+    <p class="ayuda mb-4">Abre una pregunta para editarla. Menor orden primero; sin respuesta no se muestra en el sitio.</p>
     <input type="hidden" name="faq_total" value={filasFaq.length} />
-    <div class="grid gap-4">
+    <div class="grid gap-2">
       {
         filasFaq.map((p, i) => (
-          <fieldset class="grid gap-3 rounded-lg border border-slate-200 p-4 md:grid-cols-[6rem_1fr]">
-            <input type="hidden" name={`faq_id_${i}`} value={p.id} />
-            <label>
-              Orden
-              <input type="number" name={`faq_orden_${i}`} value={p.orden} />
-            </label>
-            <label>
-              {p.id ? 'Pregunta' : 'Pregunta nueva'}
-              <input name={`faq_pregunta_${i}`} value={p.pregunta} />
-            </label>
-            <label class="md:col-span-2">
-              Respuesta
-              <textarea name={`faq_respuesta_${i}`} rows="2">{p.respuesta}</textarea>
-            </label>
-            {p.id && (
-              <label class="opcion md:col-span-2">
-                <input type="checkbox" name={`faq_quitar_${i}`} />
-                Quitar esta pregunta
+          <details class="pregunta rounded-lg border border-(--linea)">
+            <summary class="flex min-h-11 items-center gap-3 px-4 py-2">
+              <span class="chip orden">{p.id ? p.orden : '+'}</span>
+              <span class:list={['flex-1', !p.id && 'text-(--acento)']}>{p.pregunta || 'Pregunta nueva'}</span>
+              {p.id && !p.respuesta && <span class="chip chip-rojo">sin respuesta</span>}
+            </summary>
+            <fieldset class="grid gap-3 px-4 pb-4 md:grid-cols-[6rem_1fr]">
+              <input type="hidden" name={`faq_id_${i}`} value={p.id} />
+              <label>
+                Orden
+                <input type="number" name={`faq_orden_${i}`} value={p.orden} />
               </label>
-            )}
-          </fieldset>
+              <label>
+                {p.id ? 'Pregunta' : 'Pregunta nueva'}
+                <input name={`faq_pregunta_${i}`} value={p.pregunta} />
+              </label>
+              <label class="md:col-span-2">
+                Respuesta
+                <textarea name={`faq_respuesta_${i}`} rows="2">{p.respuesta}</textarea>
+              </label>
+              {p.id && (
+                <label class="opcion md:col-span-2">
+                  <input type="checkbox" name={`faq_quitar_${i}`} />
+                  Quitar esta pregunta
+                </label>
+              )}
+            </fieldset>
+          </details>
         ))
       }
     </div>
-    <div class="acciones">
+    <div class="barra-guardar">
+      <span class="sin-guardar">Cambios sin guardar</span>
+      <button type="reset" class="btn btn-secundario">Cancelar</button>
       <button name="accion" value="faq" class="btn btn-primario">Guardar preguntas</button>
     </div>
   </form>

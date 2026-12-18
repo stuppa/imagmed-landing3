@@ -40,7 +40,7 @@ const ROLES = [
 ];
 ---
 
-<Admin titulo="Equipo" error={resultado || errorLista}>
+<Admin titulo="Equipo" descripcion="Las personas que pueden entrar a este panel." error={resultado || errorLista}>
   <form method="post" class="panel">
     <h2>Agregar miembro</h2>
     <input type="hidden" name="accion" value="crear" />

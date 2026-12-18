@@ -1,5 +1,6 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
+import Icono from '../../../components/Icono.astro';
 import { procesarFormulario, revisar, texto } from '../../../lib/admin';
 import { formatoFecha } from '../../../lib/contenido';
 import { urlImagen } from '../../../lib/supabase';
@@ -41,15 +42,18 @@ const estado = (c: FilaCampana) =>
       : { texto: 'Programada', clase: 'chip-azul' };
 ---
 
-<Admin titulo="Hero y campañas" error={resultado}>
+<Admin
+  titulo="Portada y campañas"
+  descripcion="La portada es lo primero que se ve al entrar al sitio: los equipos que rotan, el título y los botones."
+  error={resultado}
+>
+  <a slot="acciones" href="/admin/hero/nueva" class="btn btn-primario"><Icono nombre="megafono" /> Nueva campaña</a>
+
   <form method="post" class="panel">
-    <h2>Hero por defecto</h2>
-    <p class="ayuda mb-4">
-      Los productos que elijas rotan uno tras otro, también durante una campaña, salvo que esa campaña los apague. Estos textos se
-      ven cuando no hay campaña activa, sobre el diseño de siempre.
-    </p>
+    <h2>Portada de siempre</h2>
+    <p class="ayuda-seccion">Los textos se ven cuando no hay campaña activa; los productos rotan también durante las campañas.</p>
     <div class="rejilla">
-      <fieldset class="ancho grid gap-3 rounded-lg border border-slate-200 p-4 sm:grid-cols-3 lg:grid-cols-5">
+      <fieldset class="ancho grid gap-3 rounded-lg border border-(--linea) p-4 sm:grid-cols-3 lg:grid-cols-5">
         <legend class="rotulo px-1">Productos que rotan</legend>
         {
           Array.from({ length: LUGARES }, (_, i) => (
@@ -70,16 +74,19 @@ const estado = (c: FilaCampana) =>
             </label>
           ))
         }
-        <p class="ayuda col-span-full">
-          Se turnan cada 6 segundos en este orden: tus más vendidos, la promoción del mes o lo de temporada. Cada uno lleva su imagen, su
-          nombre como marca de agua y, si los tiene, sus accesorios con imagen: los que no llevan accesorios salen solo con el equipo.
-          Con uno solo no rota; sin ninguno, va el primer producto destacado. Los ocultos se saltan: no salen en el sitio aunque estén
-          elegidos.
-        </p>
-        <p class="ayuda col-span-full">
-          El encuadre es automático: todos los equipos se ven completos; los altos (carros de ultrasonido, rayos X rodables,
-          ortopantomógrafos) ocupan todo el alto del recuadro. Para que se vean bien, la foto del producto debe ser PNG sin fondo.
-        </p>
+        <p class="ayuda col-span-full">Se turnan cada 6 segundos en este orden.</p>
+        <details class="info col-span-full mt-0!">
+          <summary>Más información</summary>
+          <p>
+            Pon tus más vendidos, la promoción del mes o lo de temporada. Cada uno lleva su imagen, su nombre como marca de agua y
+            si los tiene, sus accesorios con imagen (los que no llevan salen solo con el equipo). Con uno solo no rota; sin ninguno, va el primer producto destacado. Los ocultos se saltan: no
+            salen en el sitio aunque estén elegidos. Una campaña puede apagarlos.
+          </p>
+          <p>
+            El encuadre es automático: todos los equipos se ven completos; los altos (carros de ultrasonido, rayos X rodables,
+            ortopantomógrafos) ocupan todo el alto del recuadro. Para que se vean bien, la foto del producto debe ser PNG sin fondo.
+          </p>
+        </details>
       </fieldset>
       <label>
         Rótulo de los accesorios (opcional)
@@ -102,21 +109,24 @@ const estado = (c: FilaCampana) =>
         <textarea name="hero_texto" rows="2">{ajustes.hero_texto}</textarea>
       </label>
     </div>
-    <div class="acciones">
+    <div class="barra-guardar">
+      <span class="sin-guardar">Cambios sin guardar</span>
+      <a href="/admin/vista-previa" target="_blank" class="btn btn-secundario"><Icono nombre="ojo" /> Ver en el sitio</a>
+      <button type="reset" class="btn btn-secundario">Cancelar</button>
       <button class="btn btn-primario">Guardar</button>
-      <a href="/admin/vista-previa" target="_blank" class="btn btn-secundario">Vista previa ↗</a>
     </div>
   </form>
 
   <section class="panel">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="mb-0!">Campañas</h2>
-      <a href="/admin/hero/nueva" class="btn btn-primario">Nueva campaña</a>
-    </div>
-    <p class="ayuda mt-2">
-      Durante sus fechas, su diseño cubre todo el hero y sus textos y botones reemplazan a los de arriba. Los productos siguen
-      rotando encima (cada campaña puede apagarlos) y el hero toma solo los colores del diseño. Dos campañas no pueden encimarse.
-    </p>
+    <h2 class="mb-1!">Campañas</h2>
+    <p class="ayuda mt-0!">Durante sus fechas, una campaña reemplaza la portada de siempre.</p>
+    <details class="info">
+      <summary>Más información</summary>
+      <p>
+        Su diseño cubre toda la portada y sus textos y botones reemplazan a los de arriba. Los productos siguen rotando encima
+        (cada campaña puede apagarlos) y la portada toma sola los colores del diseño. Dos campañas no pueden encimarse.
+      </p>
+    </details>
     <div class="scroll mt-4">
       <table class="tabla">
         <thead>
@@ -147,13 +157,12 @@ const estado = (c: FilaCampana) =>
                   <td>
                     <span class:list={['chip', e.clase]}>{e.texto}</span>
                   </td>
-                  <td class="whitespace-nowrap">
-                    <a href={`/admin/hero/${c.id}`} class="enlace">
-                      Editar
+                  <td class="whitespace-nowrap text-right">
+                    <a href={`/admin/vista-previa?campana=${c.id}`} target="_blank" class="btn btn-secundario">
+                      <Icono nombre="ojo" /> Ver
                     </a>
-                    <span class="mx-1 opacity-30">|</span>
-                    <a href={`/admin/vista-previa?campana=${c.id}`} target="_blank" class="enlace">
-                      Vista previa
+                    <a href={`/admin/hero/${c.id}`} class="btn btn-secundario ml-1">
+                      <Icono nombre="lapiz" /> Editar
                     </a>
                   </td>
                 </tr>
@@ -162,7 +171,7 @@ const estado = (c: FilaCampana) =>
           }
         </tbody>
       </table>
-      {campanas.length === 0 && <p class="ayuda">Aún no hay campañas.</p>}
+      {campanas.length === 0 && <p class="ayuda">Aún no hay campañas. Crea una con el botón «Nueva campaña» de arriba.</p>}
     </div>
   </section>
 </Admin>
@@ -176,10 +185,10 @@ const estado = (c: FilaCampana) =>
     font-weight: 600;
   }
   .aviso-oculto {
-    color: #b42318;
+    color: var(--peligro);
   }
   .aviso-agotado {
-    color: #8a5a00;
+    color: var(--alerta);
   }
   .lugar:has(option[data-estado='oculto']:checked) .aviso-oculto,
   .lugar:has(option[data-estado='agotado']:checked) .aviso-agotado {

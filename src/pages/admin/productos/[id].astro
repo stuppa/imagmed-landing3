@@ -1,5 +1,7 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
+import Icono from '../../../components/Icono.astro';
+import Medidas from '../../../components/admin/Medidas.astro';
 import {
   borrarImagenes,
   casilla,
@@ -10,7 +12,7 @@ import {
   subirImagen,
   texto,
 } from '../../../lib/admin';
-import { aFechaLocal, deFechaLocal, grupos, gruposATexto, lineas, pares, paresATexto, slugificar } from '../../../lib/contenido';
+import { aFechaLocal, conteo, deFechaLocal, grupos, gruposATexto, lineas, pares, paresATexto, slugificar } from '../../../lib/contenido';
 import { urlImagen } from '../../../lib/supabase';
 import { incluyeDefecto, seccionTecnologias } from '../../../data/sitio';
 import type { Accesorio, Estado, FilaCategoria, FilaMarca, FilaProducto, Imagen } from '../../../lib/sitio';
@@ -23,7 +25,7 @@ if (!nuevo && !/^[0-9a-f-]{36}$/.test(id)) return Astro.redirect('/admin/product
 const ESTADOS: { valor: Estado; texto: string; ayuda: string }[] = [
   { valor: 'publicado', texto: 'Publicado', ayuda: 'Se ve en el sitio.' },
   { valor: 'agotado', texto: 'Agotado', ayuda: 'Se ve con la etiqueta «Agotado» y el botón «Consultar disponibilidad».' },
-  { valor: 'oculto', texto: 'Oculto', ayuda: 'No aparece en ningún lado y su página da 404.' },
+  { valor: 'oculto', texto: 'Oculto', ayuda: 'No se ve en ningún lado. Útil para prepararlo antes de publicarlo.' },
 ];
 
 const existente = nuevo
@@ -187,49 +189,36 @@ const filasAccesorios = [...v.accesorios, ...Array.from({ length: 2 }, () => ({ 
 const avisoImagenes = enviado ? 'Si habías elegido imágenes nuevas, vuelve a seleccionarlas.' : '';
 // Para el ejemplo del título de «Tecnologías», como se vería con su nombre.
 const nombreCompleto = [marcas.find((m) => m.id === v.marca_id)?.nombre, v.nombre || 'equipo'].filter(Boolean).join(' ');
+// Resúmenes de las secciones plegadas, para saber qué tienen sin abrirlas.
+const renglones = (t: string) => t.split('\n').filter((r) => r.trim());
+const nTecnologias = renglones(v.tecnologias).length;
+const nGrupos = renglones(v.especificaciones_detalladas).filter((r) => r.trim().startsWith('#')).length;
+const nAccesorios = v.accesorios.filter((a) => a.tipo).length;
+const conDescuento = Boolean(v.descuento_texto || v.descuento_inicio || v.descuento_fin);
 ---
 
-<Admin titulo={nuevo ? 'Nuevo producto' : (existente?.nombre ?? 'Producto')} error={[resultado, resultado && avisoImagenes].filter(Boolean).join(' ')}>
-  <p class="mt-2">
-    <a href="/admin/productos" class="enlace">← Todos los productos</a>
-    {
-      existente && (
-        <>
-          <span class="mx-2 opacity-30">|</span>
-          <a href={`/admin/vista-previa/${existente.slug}`} target="_blank" class="enlace">
-            Vista previa de la ficha ↗
-          </a>
-        </>
-      )
-    }
-  </p>
+<Admin
+  titulo={nuevo ? 'Nuevo producto' : (existente?.nombre ?? 'Producto')}
+  descripcion={nuevo ? 'Llena los pasos en orden. Lo marcado como obligatorio es lo único indispensable.' : undefined}
+  volver={{ href: '/admin/productos', texto: 'Productos' }}
+  error={[resultado, resultado && avisoImagenes].filter(Boolean).join(' ')}
+>
+  {
+    existente && (
+      <a slot="acciones" href={`/admin/vista-previa/${existente.slug}`} target="_blank" class="btn btn-secundario">
+        <Icono nombre="ojo" /> Ver en el sitio
+      </a>
+    )
+  }
 
   <form method="post" enctype="multipart/form-data">
     <section class="panel">
-      <h2>Datos básicos</h2>
+      <h2><span class="paso">1</span> Lo básico</h2>
       <div class="rejilla">
         <label>
-          Nombre
+          Nombre <span class="obligatorio">obligatorio</span>
           <input name="nombre" value={v.nombre} required placeholder="MX3" />
           <p class="ayuda">Sin la marca: se antepone sola (p. ej. «Mindray MX3»).</p>
-        </label>
-        <label>
-          Slug (dirección de la ficha)
-          <input name="slug" value={v.slug} placeholder="se genera del nombre" pattern="[a-z0-9\-]*" />
-          <p class="ayuda">/equipos/<strong>{v.slug || 'slug'}</strong>. Cambiarlo rompe los enlaces que ya existan.</p>
-        </label>
-        <label>
-          Categoría
-          <select name="categoria_id" required>
-            <option value="">Elige una categoría</option>
-            {
-              categorias.map((c) => (
-                <option value={c.id} selected={v.categoria_id === c.id}>
-                  {c.nombre}
-                </option>
-              ))
-            }
-          </select>
         </label>
         <label>
           Marca
@@ -244,57 +233,34 @@ const nombreCompleto = [marcas.find((m) => m.id === v.marca_id)?.nombre, v.nombr
             }
           </select>
         </label>
-        <label class="ancho">
-          Tipo (etiqueta corta)
+        <label>
+          Categoría <span class="obligatorio">obligatorio</span>
+          <select name="categoria_id" required>
+            <option value="">Elige una categoría</option>
+            {
+              categorias.map((c) => (
+                <option value={c.id} selected={v.categoria_id === c.id}>
+                  {c.nombre}
+                </option>
+              ))
+            }
+          </select>
+        </label>
+        <label>
+          Tipo de equipo
           <input name="tipo" value={v.tipo} placeholder="Ultrasonido Portátil" />
-          <p class="ayuda">Aparece arriba del nombre en la tarjeta y en la ficha.</p>
+          <p class="ayuda">Texto corto que sale arriba del nombre.</p>
         </label>
-      </div>
-    </section>
-
-    <section class="panel">
-      <h2>Publicación</h2>
-      <fieldset class="grid gap-2">
-        <legend class="rotulo mb-2">Estado</legend>
-        {
-          ESTADOS.map((e) => (
-            <label class="opcion">
-              <input type="radio" name="estado" value={e.valor} checked={v.estado === e.valor} />
-              <span>
-                <strong>{e.texto}</strong> <span class="texto-suave">· {e.ayuda}</span>
-              </span>
-            </label>
-          ))
-        }
-      </fieldset>
-      <label class="opcion mt-4">
-        <input type="checkbox" name="destacado" checked={v.destacado} />
-        Destacado: mostrar en el catálogo de la landing
-      </label>
-    </section>
-
-    <section class="panel">
-      <h2>Etiqueta de descuento</h2>
-      <div class="rejilla">
         <label class="ancho">
-          Texto
-          <input name="descuento_texto" value={v.descuento_texto} maxlength="40" placeholder="-15% Buen Fin" />
-          <p class="ayuda">Vacío = sin etiqueta. Sin fechas, se muestra hasta que borres el texto.</p>
-        </label>
-        <label>
-          Desde
-          <input type="datetime-local" name="descuento_inicio" value={v.descuento_inicio} />
-        </label>
-        <label>
-          Hasta
-          <input type="datetime-local" name="descuento_fin" value={v.descuento_fin} />
+          Dirección de la página
+          <input name="slug" value={v.slug} placeholder="se crea sola con el nombre" pattern="[a-z0-9\-]*" />
+          <p class="ayuda">imagmed.com/equipos/<strong>{v.slug || '…'}</strong> · Déjala vacía y se crea sola. Si la cambias, los enlaces viejos dejan de funcionar.</p>
         </label>
       </div>
-      <p class="ayuda">Horas del centro de México.</p>
     </section>
 
     <section class="panel">
-      <h2>Imagen</h2>
+      <h2><span class="paso">2</span> Foto</h2>
       <div class="flex flex-wrap items-start gap-6">
         {
           existente && (
@@ -303,33 +269,53 @@ const nombreCompleto = [marcas.find((m) => m.id === v.marca_id)?.nombre, v.nombr
         }
         <div class="grid flex-1 gap-4">
           <label>
-            {existente ? 'Reemplazar imagen' : 'Imagen principal'}
+            {existente ? 'Cambiar la foto' : 'Foto del equipo'}
+            {!existente && <span class="obligatorio">obligatorio</span>}
             <input type="file" name="imagen" accept="image/png,image/jpeg,image/webp,image/avif" required={!existente} />
-            <p class="ayuda">
-              PNG con fondo transparente, cuadrada de <strong>1200×1200 px</strong> (o 4:3, de 1600×1200), con el equipo completo y
-              centrado, sin sombra: el sitio pone la suya. Máximo 4 MB.
-            </p>
+            <Medidas medida="1200 × 1200 px (cuadrada) o 1600 × 1200 px" detalle="PNG sin fondo · el equipo completo y centrado, sin sombra · máximo 4 MB" />
           </label>
           {
             existente?.imagen.fondo && (
               <p class="aviso aviso-error mt-0!" role="status">
-                Esta imagen trae fondo (no es transparente): en el hero, que es oscuro, se ve como un recuadro. Quítale el fondo
+                Esta imagen trae fondo (no es transparente): en la portada, que es oscura, se ve como un recuadro. Quítale el fondo
                 (remove.bg o Canva lo hacen gratis) y vuelve a subirla en PNG.
               </p>
             )
           }
           <label>
-            Texto alternativo
+            Descripción de la foto
             <input name="imagen_alt" value={v.imagen_alt} placeholder="Ultrasonido portátil Mindray MX3 tipo laptop" />
-            <p class="ayuda">Describe la imagen para buscadores y lectores de pantalla.</p>
+            <p class="ayuda">Una frase de lo que se ve. Ayuda a Google y a personas con lector de pantalla.</p>
           </label>
         </div>
       </div>
     </section>
 
     <section class="panel">
-      <h2>Textos</h2>
-      <div class="grid gap-4">
+      <h2><span class="paso">3</span> ¿Se muestra en el sitio?</h2>
+      <fieldset>
+        <legend class="sr-only">Estado</legend>
+        <div class="tarjetas-opcion">
+          {
+            ESTADOS.map((e) => (
+              <label class="tarjeta-opcion">
+                <input type="radio" name="estado" value={e.valor} checked={v.estado === e.valor} />
+                <strong>{e.texto}</strong>
+                <small>{e.ayuda}</small>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+      <label class="opcion mt-3">
+        <input type="checkbox" name="destacado" checked={v.destacado} />
+        <span><strong>Destacado:</strong> mostrarlo también en el catálogo de la página de inicio</span>
+      </label>
+    </section>
+
+    <section class="panel">
+      <h2><span class="paso">4</span> Textos de la ficha</h2>
+      <div class="grid gap-5">
         <label>
           Subtítulo
           <textarea name="subtitulo" rows="2">{v.subtitulo}</textarea>
@@ -347,8 +333,8 @@ const nombreCompleto = [marcas.find((m) => m.id === v.marca_id)?.nombre, v.nombr
     </section>
 
     <section class="panel">
-      <h2>Listas</h2>
-      <p class="ayuda mb-4">Una por renglón.</p>
+      <h2><span class="paso">5</span> Listas</h2>
+      <p class="ayuda-seccion">Escribe un punto por renglón.</p>
       <div class="rejilla">
         <label>
           Puntos destacados
@@ -366,8 +352,11 @@ const nombreCompleto = [marcas.find((m) => m.id === v.marca_id)?.nombre, v.nombr
       </div>
     </section>
 
-    <section class="panel">
-      <h2>Tecnologías y ficha técnica</h2>
+    <details class="panel plegable">
+      <summary>
+        <h2>Tecnologías y ficha técnica <span class="chip">opcional</span></h2>
+        <span class="resumen">{conteo(nTecnologias, 'tecnología')} · {conteo(nGrupos, 'grupo')} de especificaciones</span>
+      </summary>
       <div class="grid gap-4">
         <div class="rejilla">
           <label>
@@ -402,18 +391,21 @@ const nombreCompleto = [marcas.find((m) => m.id === v.marca_id)?.nombre, v.nombr
           </p>
         </label>
       </div>
-    </section>
+    </details>
 
-    <section class="panel">
-      <h2>Accesorios compatibles (opcional)</h2>
-      <p class="ayuda">Si el producto no lleva accesorios, deja estas filas vacías.</p>
+    <details class="panel plegable">
+      <summary>
+        <h2>Accesorios compatibles <span class="chip">opcional</span></h2>
+        <span class="resumen">{conteo(nAccesorios, 'accesorio')}</span>
+      </summary>
+      <p class="ayuda mt-0! mb-4">Si el producto no lleva accesorios, deja estas filas vacías.</p>
       <input type="hidden" name="acc_total" value={filasAccesorios.length} />
-      <div class="mt-4 grid gap-4">
+      <div class="grid gap-4">
         {
           filasAccesorios.map((a, i) => {
             const imagen = existente?.accesorios[i]?.imagen;
             return (
-              <fieldset class="grid gap-3 rounded-lg border border-slate-200 p-4 md:grid-cols-[1fr_1fr_2fr]">
+              <fieldset class="grid gap-3 rounded-lg border border-(--linea) p-4 md:grid-cols-[1fr_1fr_2fr]">
                 <legend class="rotulo px-1">{a.tipo || `Accesorio nuevo`}</legend>
                 <label>
                   Tipo
@@ -429,9 +421,10 @@ const nombreCompleto = [marcas.find((m) => m.id === v.marca_id)?.nombre, v.nombr
                 </label>
                 <div class="flex flex-wrap items-center gap-4 md:col-span-3">
                   {imagen && <img src={urlImagen(imagen.ruta)} alt="" class="miniatura" />}
-                  <label>
-                    {imagen ? 'Reemplazar imagen' : 'Imagen (opcional)'}
+                  <label class="min-w-60 flex-1">
+                    {imagen ? 'Cambiar la imagen' : 'Imagen (opcional)'}
                     <input type="file" name={`acc_imagen_${i}`} accept="image/png,image/jpeg,image/webp,image/avif" />
+                    <Medidas medida="600 × 600 px (cuadrada)" detalle="PNG sin fondo · el transductor de pie y centrado · máximo 4 MB" />
                   </label>
                   {imagen && (
                     <label class="opcion">
@@ -445,27 +438,49 @@ const nombreCompleto = [marcas.find((m) => m.id === v.marca_id)?.nombre, v.nombr
           })
         }
       </div>
-      <p class="ayuda mt-3">
-        Imágenes: PNG con fondo transparente, cuadradas de <strong>600×600 px</strong> o más, con el transductor de pie y centrado.
-        Máximo 4 MB cada una y 4 MB entre todas las que subas al guardar.
-      </p>
-      <p class="ayuda">
-        Deja «Tipo» vacío para quitar un accesorio. Solo se ven en los círculos del hero: los 2 primeros que tengan imagen.
-        ¿Necesitas más filas? Guarda y aparecerán otras dos.
-      </p>
-    </section>
+      <p class="ayuda mt-3">Deja «Tipo» vacío para quitar un accesorio. ¿Necesitas más filas? Guarda y aparecerán otras dos.</p>
+      <details class="info">
+        <summary>Más información</summary>
+        <p>Solo se ven en los círculos de la portada: los 2 primeros que tengan imagen.</p>
+        <p>Entre todas las imágenes que subas al guardar, máximo 4 MB.</p>
+      </details>
+    </details>
 
-    <div class="acciones">
+    <details class="panel plegable" open={conDescuento}>
+      <summary>
+        <h2>Etiqueta de descuento <span class="chip">opcional</span></h2>
+        <span class="resumen">{v.descuento_texto || 'Sin etiqueta'}</span>
+      </summary>
+      <div class="rejilla">
+        <label class="ancho">
+          Texto
+          <input name="descuento_texto" value={v.descuento_texto} maxlength="40" placeholder="-15% Buen Fin" />
+          <p class="ayuda">Vacío = sin etiqueta. Sin fechas, se muestra hasta que borres el texto.</p>
+        </label>
+        <label>
+          Desde
+          <input type="datetime-local" name="descuento_inicio" value={v.descuento_inicio} />
+        </label>
+        <label>
+          Hasta
+          <input type="datetime-local" name="descuento_fin" value={v.descuento_fin} />
+        </label>
+      </div>
+      <p class="ayuda">Horas del centro de México.</p>
+    </details>
+
+    <div class="barra-guardar">
+      <span class="sin-guardar">Cambios sin guardar</span>
+      <a href="/admin/productos" class="btn btn-secundario" data-descartar>Cancelar</a>
       <button name="accion" value="guardar" class="btn btn-primario">Guardar</button>
-      <a href="/admin/productos" class="btn btn-secundario">Cancelar</a>
     </div>
   </form>
 
   {
     existente && (
-      <form method="post" class="mt-10 border-t border-slate-200 pt-6" onsubmit="return confirm('¿Borrar este producto? No se puede deshacer.')">
+      <form method="post" class="mt-10 border-t border-(--linea) pt-6" onsubmit="return confirm('¿Borrar este producto? No se puede deshacer.')">
         <input type="hidden" name="accion" value="borrar" />
-        <button class="btn btn-peligro">Borrar producto</button>
+        <button class="btn btn-peligro">Borrar este producto</button>
         <p class="ayuda">Si solo está agotado o quieres quitarlo un tiempo, mejor cámbialo a «Agotado» u «Oculto».</p>
       </form>
     )

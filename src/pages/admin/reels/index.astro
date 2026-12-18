@@ -3,6 +3,7 @@
 // vista de 6 s y saca la portada, los sube directo al bucket «videos» con URLs firmadas (firmar.ts) y el formulario solo
 // manda sus rutas.
 import Admin from '../../../layouts/Admin.astro';
+import Medidas from '../../../components/admin/Medidas.astro';
 import { ErrorAdmin, procesarFormulario, revisar, texto } from '../../../lib/admin';
 import { LUGARES, videoValido, type Lugar, type VideoReel } from '../../../lib/contenido';
 import { aReels, type FilaReel } from '../../../lib/sitio';
@@ -63,9 +64,9 @@ const NOMBRES: Record<Lugar, { titulo: string; donde: string }> = {
 };
 ---
 
-<Admin titulo="Reels" error={resultado}>
-  <p class="ayuda mt-2">
-    Los reels de la portada. En computadora van junto al texto de cada sección; en celular, los cuatro en un carrusel dentro
+<Admin titulo="Reels" descripcion="Los 4 videos de Instagram que salen en la página de inicio." error={resultado}>
+  <p class="ayuda mt-4">
+    En computadora van junto al texto de cada sección; en celular, los cuatro en un carrusel dentro
     de Servicio técnico. Al tocarlos se reproducen completos, con sonido; mientras están a la vista corren sus primeros 6 s
     sin sonido.
   </p>
@@ -79,7 +80,7 @@ const NOMBRES: Record<Lugar, { titulo: string; donde: string }> = {
           <input type="hidden" name="lugar" value={lugar} />
           <input type="hidden" name="video" />
           <h2>{NOMBRES[lugar].titulo}</h2>
-          <p class="ayuda mb-4">{NOMBRES[lugar].donde}</p>
+          <p class="ayuda-seccion">{NOMBRES[lugar].donde}</p>
           <div class="grid gap-6 md:grid-cols-[10rem_1fr]">
             <figure class="grid gap-1">
               <video
@@ -117,9 +118,7 @@ const NOMBRES: Record<Lugar, { titulo: string; donde: string }> = {
                 Cambiar el video
                 {/* Sin name: el archivo no viaja con el formulario, lo sube el script. */}
                 <input type="file" accept="video/mp4" data-archivo />
-                <p class="ayuda">
-                  MP4 vertical como lo descargas de Instagram, de hasta 50 MB. La vista de 6 s y la portada se sacan solas.
-                </p>
+                <Medidas medida="1080 × 1920 px (vertical, 9:16)" detalle="MP4 como lo descargas de Instagram · máximo 50 MB · la vista de 6 s y la portada se sacan solas" />
               </label>
               <label>
                 La vista empieza en el segundo

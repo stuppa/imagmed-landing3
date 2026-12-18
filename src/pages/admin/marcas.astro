@@ -1,11 +1,14 @@
 ---
 import Admin from '../../layouts/Admin.astro';
+import Medidas from '../../components/admin/Medidas.astro';
 import { borrarImagenes, casilla, ErrorAdmin, procesarFormulario, revisar, subirImagen, texto } from '../../lib/admin';
 import { conteo, tamanoLogo } from '../../lib/contenido';
 import { urlImagen } from '../../lib/supabase';
 import type { FilaMarca } from '../../lib/sitio';
 
 const supabase = Astro.locals.supabase;
+// Si el guardado falla, la fila que se estaba editando vuelve abierta.
+const enviado = Astro.request.method === 'POST' ? await Astro.request.clone().formData() : null;
 const [marcas, productos] = (await Promise.all([
   supabase.from('marcas').select('*').order('orden').order('nombre').then(revisar),
   supabase.from('productos').select('marca_id').then(revisar),
@@ -36,90 +39,115 @@ if (resultado instanceof Response) return resultado;
 
 const siguiente = Math.max(-1, ...marcas.map((m) => m.orden)) + 1;
 const TIPOS_LOGO = 'image/png,image/jpeg,image/webp,image/avif';
-const AYUDA_LOGO =
-  'PNG con fondo transparente (o JPG con fondo blanco), de 600 px de ancho o más. Los márgenes se recortan solos y en el sitio todos los logos quedan del mismo tamaño. Máximo 4 MB.';
+const abierta = resultado && enviado ? texto(enviado, 'id') || 'nueva' : '';
 ---
 
-<Admin titulo="Marcas" error={resultado}>
-  <p class="ayuda mt-2">
-    Aparecen en la sección de marcas de la landing (menor orden primero) y se eligen en cada producto. Sin logo se muestra el
-    nombre. Usa el logo oficial, con autorización de uso.
-  </p>
+<Admin titulo="Marcas" descripcion="Las marcas que se eligen en cada producto y salen en la página de inicio. Toca una para editarla." error={resultado}>
+  <details class="info">
+    <summary>Más información</summary>
+    <p>Se eligen en cada producto. Sin logo se muestra el nombre. Usa el logo oficial, con autorización de uso.</p>
+  </details>
+
+  <details class="panel fila" open={abierta === 'nueva'}>
+    <summary class="font-semibold text-(--acento)">+ Nueva marca</summary>
+    <form method="post" enctype="multipart/form-data" class="rejilla">
+      <label>
+        Nombre
+        <input name="nombre" required />
+      </label>
+      <label>
+        Orden
+        <input type="number" name="orden" value={siguiente} class="max-w-28" />
+      </label>
+      <label class="ancho">
+        Logo (opcional)
+        <input type="file" name="logo" accept={TIPOS_LOGO} />
+        <Medidas medida="600 × 200 px (horizontal)" detalle="PNG sin fondo o JPG con fondo blanco · máximo 4 MB" />
+        <details class="info">
+          <summary>Más información</summary>
+          <p>Los márgenes se recortan solos y en el sitio todos los logos quedan del mismo tamaño. Usa el logo oficial.</p>
+        </details>
+      </label>
+      <div class="acciones ancho mt-0!">
+        <button name="accion" value="crear" class="btn btn-primario">Agregar marca</button>
+        <button type="reset" class="btn btn-secundario">Cancelar</button>
+      </div>
+    </form>
+  </details>
 
   {
     marcas.map((m) => (
-      <form method="post" enctype="multipart/form-data" class="panel rejilla">
-        <input type="hidden" name="id" value={m.id} />
-        <label>
-          Nombre
-          <input name="nombre" value={m.nombre} required />
-        </label>
-        <label>
-          Orden
-          <input type="number" name="orden" value={m.orden} class="max-w-28" />
-        </label>
-        <div class="ancho flex flex-wrap items-center gap-x-6 gap-y-4">
-          {m.logo && (
-            <figure class="grid gap-1">
-              <img
-                src={urlImagen(m.logo.ruta)}
-                alt={`Logo de ${m.nombre}`}
-                style={`height: ${tamanoLogo(m.logo.ancho, m.logo.alto).alto}px`}
-                class="box-content w-auto rounded-md border border-slate-200 bg-white p-3"
-              />
-              <figcaption class="ayuda mt-0!">Así se ve en el sitio</figcaption>
-            </figure>
+      <details class="panel fila" open={abierta === m.id}>
+        <summary>
+          <span class="chip orden" title="Orden">{m.orden}</span>
+          {m.logo ? (
+            <img src={urlImagen(m.logo.ruta)} alt="" class="h-7 w-auto max-w-28 rounded bg-white object-contain px-2 py-1" loading="lazy" />
+          ) : (
+            <span class="chip">sin logo</span>
           )}
-          <label class="min-w-60 flex-1">
-            {m.logo ? 'Reemplazar logo' : 'Logo (opcional)'}
-            <input type="file" name="logo" accept={TIPOS_LOGO} />
-            <p class="ayuda">{AYUDA_LOGO}</p>
+          <span class="font-semibold">{m.nombre}</span>
+          <span class="chip">{conteo(cuantos(m.id), 'producto')}</span>
+          <span class="accion-fila">Editar</span>
+        </summary>
+        <form method="post" enctype="multipart/form-data" class="rejilla">
+          <input type="hidden" name="id" value={m.id} />
+          <label>
+            Nombre
+            <input name="nombre" value={m.nombre} required />
           </label>
-          {m.logo && (
-            <label class="opcion">
-              <input type="checkbox" name="quitar_logo" />
-              Quitar logo
+          <label>
+            Orden
+            <input type="number" name="orden" value={m.orden} class="max-w-28" />
+          </label>
+          <div class="ancho flex flex-wrap items-center gap-x-6 gap-y-4">
+            {m.logo && (
+              <figure class="grid gap-1">
+                <img
+                  src={urlImagen(m.logo.ruta)}
+                  alt={`Logo de ${m.nombre}`}
+                  style={`height: ${tamanoLogo(m.logo.ancho, m.logo.alto).alto}px`}
+                  class="box-content w-auto rounded-md bg-white p-3"
+                />
+                <figcaption class="ayuda mt-0!">Así se ve en el sitio</figcaption>
+              </figure>
+            )}
+            <label class="min-w-60 flex-1">
+              {m.logo ? 'Reemplazar logo' : 'Logo (opcional)'}
+              <input type="file" name="logo" accept={TIPOS_LOGO} />
+              <Medidas medida="600 × 200 px (horizontal)" detalle="PNG sin fondo o JPG con fondo blanco · máximo 4 MB" />
+              <details class="info">
+                <summary>Más información</summary>
+                <p>Los márgenes se recortan solos y en el sitio todos los logos quedan del mismo tamaño. Usa el logo oficial.</p>
+              </details>
             </label>
-          )}
-        </div>
-        <div class="acciones ancho mt-0!">
-          <button name="accion" value="guardar" class="btn btn-primario">Guardar</button>
-          <button
-            name="accion"
-            value="borrar"
-            class="btn btn-peligro"
-            disabled={cuantos(m.id) > 0}
-            onclick="return confirm('¿Borrar esta marca?')"
-          >
-            Borrar
-          </button>
+            {m.logo && (
+              <label class="opcion">
+                <input type="checkbox" name="quitar_logo" />
+                Quitar logo
+              </label>
+            )}
+          </div>
+          <div class="acciones ancho mt-0!">
+            <button name="accion" value="guardar" class="btn btn-primario">Guardar</button>
+            <button type="reset" class="btn btn-secundario">Cancelar</button>
+            <button
+              name="accion"
+              value="borrar"
+              class="btn btn-peligro ml-auto"
+              disabled={cuantos(m.id) > 0}
+              title={cuantos(m.id) > 0 ? `Tiene ${conteo(cuantos(m.id), 'producto')}: cámbialos de marca o bórralos antes` : undefined}
+              onclick="return confirm('¿Borrar esta marca?')"
+            >
+              Borrar
+            </button>
+          </div>
           {cuantos(m.id) > 0 && (
-            <p class="ayuda mt-0!">
+            <p class="ayuda ancho mt-0! text-right">
               No se puede borrar: tiene {conteo(cuantos(m.id), 'producto')}. Cámbialos de marca o bórralos antes.
             </p>
           )}
-        </div>
-      </form>
+        </form>
+      </details>
     ))
   }
-
-  <form method="post" enctype="multipart/form-data" class="panel rejilla">
-    <h2 class="ancho">Nueva marca</h2>
-    <label>
-      Nombre
-      <input name="nombre" required />
-    </label>
-    <label>
-      Orden
-      <input type="number" name="orden" value={siguiente} class="max-w-28" />
-    </label>
-    <label class="ancho">
-      Logo (opcional)
-      <input type="file" name="logo" accept={TIPOS_LOGO} />
-      <p class="ayuda">{AYUDA_LOGO}</p>
-    </label>
-    <div class="acciones ancho mt-0!">
-      <button name="accion" value="crear" class="btn btn-primario">Agregar marca</button>
-    </div>
-  </form>
 </Admin>

@@ -1,0 +1,46 @@
+---
+// Medida recomendada junto a cada campo de imagen del admin, siempre a la vista y con el mismo formato.
+import Icono from '../Icono.astro';
+
+interface Props {
+  /** Ancho × alto en px, p. ej. «1200 × 1200 px». */
+  medida: string;
+  /** Formato y peso, p. ej. «PNG sin fondo · máximo 4 MB». */
+  detalle: string;
+}
+
+const { medida, detalle } = Astro.props;
+---
+
+<p class="medidas">
+  <Icono nombre="imagen" class="size-5 flex-none" />
+  <span>
+    Medida recomendada: <strong>{medida}</strong>
+    <span class="block text-[0.8125rem] font-normal opacity-80">{detalle}</span>
+  </span>
+</p>
+
+<style>
+  .medidas {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    margin-top: 0.625rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px dashed rgb(108 208 255 / 0.45);
+    border-radius: 0.75rem;
+    background: rgb(108 208 255 / 0.08);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--texto);
+  }
+  .medidas :global(svg) {
+    margin-top: 0.0625rem;
+    color: var(--acento);
+  }
+  .medidas strong {
+    font-weight: 700;
+    color: var(--titulo);
+  }
+</style>

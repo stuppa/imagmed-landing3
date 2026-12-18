@@ -5,6 +5,8 @@ import { conteo, slugificar } from '../../lib/contenido';
 import type { FilaCategoria } from '../../lib/sitio';
 
 const supabase = Astro.locals.supabase;
+// Si el guardado falla, la fila que se estaba editando vuelve abierta.
+const enviado = Astro.request.method === 'POST' ? await Astro.request.clone().formData() : null;
 
 const resultado = await procesarFormulario(Astro, async (f) => {
   const id = texto(f, 'id');
@@ -31,83 +33,97 @@ const [categorias, productos] = (await Promise.all([
 ])) as [FilaCategoria[], { categoria_id: string }[]];
 const cuantos = (id: string) => productos.filter((p) => p.categoria_id === id).length;
 const siguiente = Math.max(-1, ...categorias.map((c) => c.orden)) + 1;
+const abierta = resultado && enviado ? texto(enviado, 'id') || 'nueva' : '';
 ---
 
-<Admin titulo="Categorías" error={resultado}>
-  <p class="ayuda mt-2">
-    Cada categoría visible sale en el menú «Productos», en el catálogo y en su página /productos/slug, en el orden indicado (menor
-    primero). Si desmarcas «Visible en el sitio», la categoría y todos sus productos se ocultan de todo el sitio (menú, catálogo,
-    buscador y portada; sus páginas dan «no encontrada»), sin borrarse del admin.
-  </p>
+<Admin titulo="Categorías" descripcion="Los grupos del menú «Productos» del sitio. Toca una para editarla." error={resultado}>
+  <details class="info">
+    <summary>Más información</summary>
+    <p>
+      Cada categoría visible sale en el menú «Productos», en el catálogo y en su página /productos/slug. Si desmarcas «Visible en
+      el sitio», la categoría y todos sus productos se ocultan de todo el sitio (menú, catálogo, buscador y portada; sus páginas
+      dan «no encontrada»), sin borrarse del admin.
+    </p>
+  </details>
+
+  <details class="panel fila" open={abierta === 'nueva'}>
+    <summary class="font-semibold text-(--acento)">+ Nueva categoría</summary>
+    <form method="post" class="rejilla">
+      <label>
+        Nombre
+        <input name="nombre" required />
+      </label>
+      <label>
+        Slug
+        <input name="slug" placeholder="se genera del nombre" pattern="[a-z0-9\-]*" />
+      </label>
+      <label class="ancho">
+        Descripción
+        <textarea name="descripcion" rows="2"></textarea>
+      </label>
+      <label>
+        Orden
+        <input type="number" name="orden" value={siguiente} class="max-w-28" />
+      </label>
+      <label class="opcion self-end">
+        <input type="checkbox" name="visible" checked />
+        Visible en el sitio
+      </label>
+      <div class="acciones ancho mt-0!">
+        <button name="accion" value="crear" class="btn btn-primario">Agregar categoría</button>
+        <button type="reset" class="btn btn-secundario">Cancelar</button>
+      </div>
+    </form>
+  </details>
 
   {
     categorias.map((c) => (
-      <form method="post" class="panel rejilla">
-        <input type="hidden" name="id" value={c.id} />
-        <label>
-          Nombre
-          <input name="nombre" value={c.nombre} required />
-        </label>
-        <label>
-          Slug
-          <input name="slug" value={c.slug} pattern="[a-z0-9\-]*" />
-        </label>
-        <label class="ancho">
-          Descripción
-          <textarea name="descripcion" rows="2">{c.descripcion}</textarea>
-        </label>
-        <label>
-          Orden
-          <input type="number" name="orden" value={c.orden} class="max-w-28" />
-        </label>
-        <div class="flex flex-wrap items-center gap-4 self-end">
-          <label class="opcion">
+      <details class="panel fila" open={abierta === c.id}>
+        <summary>
+          <span class="chip orden" title="Orden">{c.orden}</span>
+          <span class="font-semibold">{c.nombre}</span>
+          <span class="chip">{conteo(cuantos(c.id), 'producto')}</span>
+          {!c.visible && <span class="chip chip-rojo">Oculta</span>}
+          <span class="accion-fila">Editar</span>
+        </summary>
+        <form method="post" class="rejilla">
+          <input type="hidden" name="id" value={c.id} />
+          <label>
+            Nombre
+            <input name="nombre" value={c.nombre} required />
+          </label>
+          <label>
+            Slug
+            <input name="slug" value={c.slug} pattern="[a-z0-9\-]*" />
+          </label>
+          <label class="ancho">
+            Descripción
+            <textarea name="descripcion" rows="2">{c.descripcion}</textarea>
+          </label>
+          <label>
+            Orden
+            <input type="number" name="orden" value={c.orden} class="max-w-28" />
+          </label>
+          <label class="opcion self-end">
             <input type="checkbox" name="visible" checked={c.visible} />
             Visible en el sitio
           </label>
-          <span class="chip">{conteo(cuantos(c.id), 'producto')}</span>
-        </div>
-        <div class="acciones ancho mt-0!">
-          <button name="accion" value="guardar" class="btn btn-primario">Guardar</button>
-          <button
-            name="accion"
-            value="borrar"
-            class="btn btn-peligro"
-            disabled={cuantos(c.id) > 0}
-            title={cuantos(c.id) > 0 ? 'Mueve o borra antes sus productos' : undefined}
-            onclick="return confirm('¿Borrar esta categoría?')"
-          >
-            Borrar
-          </button>
-        </div>
-      </form>
+          <div class="acciones ancho mt-0!">
+            <button name="accion" value="guardar" class="btn btn-primario">Guardar</button>
+            <button type="reset" class="btn btn-secundario">Cancelar</button>
+            <button
+              name="accion"
+              value="borrar"
+              class="btn btn-peligro ml-auto"
+              disabled={cuantos(c.id) > 0}
+              title={cuantos(c.id) > 0 ? 'Mueve o borra antes sus productos' : undefined}
+              onclick="return confirm('¿Borrar esta categoría?')"
+            >
+              Borrar
+            </button>
+          </div>
+        </form>
+      </details>
     ))
   }
-
-  <form method="post" class="panel rejilla">
-    <h2 class="ancho">Nueva categoría</h2>
-    <label>
-      Nombre
-      <input name="nombre" required />
-    </label>
-    <label>
-      Slug
-      <input name="slug" placeholder="se genera del nombre" pattern="[a-z0-9\-]*" />
-    </label>
-    <label class="ancho">
-      Descripción
-      <textarea name="descripcion" rows="2"></textarea>
-    </label>
-    <label>
-      Orden
-      <input type="number" name="orden" value={siguiente} class="max-w-28" />
-    </label>
-    <label class="opcion self-end">
-      <input type="checkbox" name="visible" checked />
-      Visible en el sitio
-    </label>
-    <div class="acciones ancho mt-0!">
-      <button name="accion" value="crear" class="btn btn-primario">Agregar categoría</button>
-    </div>
-  </form>
 </Admin>

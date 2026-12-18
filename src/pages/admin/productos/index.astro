@@ -1,5 +1,6 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
+import Icono from '../../../components/Icono.astro';
 import { procesarFormulario, revisar, texto } from '../../../lib/admin';
 import { formatoFecha, moverA, vigente } from '../../../lib/contenido';
 import { urlImagen } from '../../../lib/supabase';
@@ -61,18 +62,29 @@ function estadoDescuento(p: FilaProducto) {
 }
 ---
 
-<Admin titulo="Productos" error={resultado}>
-  <div class="acciones mt-4!">
-    <a href="/admin/productos/nuevo" class="btn btn-primario">Nuevo producto</a>
-    <p class="ayuda">
-      Los <strong>destacados</strong> salen en el catálogo de la landing; todos los no ocultos salen en su categoría. Para
-      ordenarlos, escribe el lugar de un producto (1 = primero) y presiona Enter, o usa las flechas.
-    </p>
+<Admin titulo="Productos" descripcion="Todos los equipos del catálogo. Toca «Editar» para cambiar uno." error={resultado}>
+  <a slot="acciones" href="/admin/productos/nuevo" class="btn btn-primario"><Icono nombre="mas" /> Nuevo producto</a>
+
+  <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+    <label class="buscador">
+      <span class="sr-only">Buscar producto</span>
+      <Icono nombre="lupa" class="size-5" />
+      <input type="search" id="buscar" placeholder="Buscar por nombre, marca o categoría" autocomplete="off" />
+    </label>
+    <details class="info mt-0!">
+      <summary>¿Qué significa cada columna?</summary>
+      <p>
+        <strong>Estado:</strong> publicado se ve en el sitio, agotado se ve con su etiqueta y oculto no se ve.
+        <strong>Destacado:</strong> sale también en el catálogo de la página de inicio. <strong>Orden:</strong> el lugar en que aparece
+        (1 = primero); escribe el número y presiona Enter, o usa las flechas.
+      </p>
+    </details>
   </div>
 
-  <div class="panel scroll">
+  <div class="panel scroll mt-4!">
     <p id="orden-estado" class="ayuda mt-0!" role="status"></p>
-    <table class="tabla">
+    <p id="sin-resultados" class="ayuda" hidden>Ningún producto coincide con la búsqueda.</p>
+    <table class="tabla tabla-productos">
       <thead>
         <tr>
           <th colspan="2">Producto</th>
@@ -88,7 +100,11 @@ function estadoDescuento(p: FilaProducto) {
           productos.map((p, i) => {
             const descuento = estadoDescuento(p);
             return (
-              <tr id={`p-${p.id}`} data-nombre={p.nombre}>
+              <tr
+                id={`p-${p.id}`}
+                data-nombre={p.nombre}
+                data-buscar={[p.nombre, p.marca_id && marca.get(p.marca_id), categoria.get(p.categoria_id)].filter(Boolean).join(' ').toLowerCase()}
+              >
                 <td>
                   <img src={urlImagen(p.imagen.ruta)} alt="" class="miniatura" loading="lazy" />
                 </td>
@@ -100,11 +116,11 @@ function estadoDescuento(p: FilaProducto) {
                     {[p.marca_id && marca.get(p.marca_id), categoria.get(p.categoria_id)].filter(Boolean).join(' · ')}
                   </div>
                 </td>
-                <td>
+                <td data-etiqueta="Estado">
                   <form method="post">
                     <input type="hidden" name="accion" value="estado" />
                     <input type="hidden" name="id" value={p.id} />
-                    <select name="estado" aria-label={`Estado de ${p.nombre}`} onchange="this.form.requestSubmit()" class="mt-0! w-auto!">
+                    <select name="estado" aria-label={`Estado de ${p.nombre}`} onchange="this.form.requestSubmit()" class="mt-0! w-auto!" data-estado={p.estado}>
                       {ESTADOS.map((e) => (
                         <option value={e} selected={p.estado === e}>
                           {e}
@@ -113,7 +129,7 @@ function estadoDescuento(p: FilaProducto) {
                     </select>
                   </form>
                 </td>
-                <td>
+                <td data-etiqueta="Destacado">
                   <form method="post">
                     <input type="hidden" name="accion" value="destacado" />
                     <input type="hidden" name="id" value={p.id} />
@@ -121,13 +137,13 @@ function estadoDescuento(p: FilaProducto) {
                     <button
                       class:list={['chip', p.destacado && 'chip-azul']}
                       aria-pressed={p.destacado ? 'true' : 'false'}
-                      title={p.destacado ? 'Quitar del catálogo de la landing' : 'Mostrar en el catálogo de la landing'}
+                      title={p.destacado ? 'Quitar del catálogo de la página de inicio' : 'Mostrar en el catálogo de la página de inicio'}
                     >
                       {p.destacado ? '★ Sí' : '☆ No'}
                     </button>
                   </form>
                 </td>
-                <td class="whitespace-nowrap">
+                <td class="whitespace-nowrap" data-etiqueta="Orden">
                   {/* Dos formularios: el del lugar no tiene botones, así Enter lo envía aunque la flecha ↑ esté deshabilitada. */}
                   <form method="post" data-mover class="inline-block align-middle">
                     <input type="hidden" name="accion" value="mover" />
@@ -160,20 +176,19 @@ function estadoDescuento(p: FilaProducto) {
                     </button>
                   </form>
                 </td>
-                <td>
+                <td class="celda-descuento">
                   {descuento && (
                     <span class:list={['chip', descuento.clase]} title={descuento.nota}>
                       {p.descuento_texto} · {descuento.nota}
                     </span>
                   )}
                 </td>
-                <td class="whitespace-nowrap">
-                  <a href={`/admin/productos/${p.id}`} class="enlace">
-                    Editar
+                <td class="whitespace-nowrap text-right celda-acciones">
+                  <a href={`/admin/vista-previa/${p.slug}`} target="_blank" class="btn-icono" title="Ver cómo se ve en el sitio" aria-label={`Ver ${p.nombre} en el sitio`}>
+                    <Icono nombre="ojo" class="size-5" />
                   </a>
-                  <span class="mx-1 opacity-30">|</span>
-                  <a href={`/admin/vista-previa/${p.slug}`} target="_blank" class="enlace">
-                    Vista previa
+                  <a href={`/admin/productos/${p.id}`} class="btn btn-secundario ml-1">
+                    <Icono nombre="lapiz" /> Editar
                   </a>
                 </td>
               </tr>
@@ -182,7 +197,7 @@ function estadoDescuento(p: FilaProducto) {
         }
       </tbody>
     </table>
-    {productos.length === 0 && <p class="ayuda">Aún no hay productos.</p>}
+    {productos.length === 0 && <p class="ayuda">Aún no hay productos. Agrega el primero con «Nuevo producto».</p>}
   </div>
 </Admin>
 
@@ -204,6 +219,7 @@ function estadoDescuento(p: FilaProducto) {
       if (!respuesta.ok || !nueva) throw new Error('Sin tabla en la respuesta');
       const enfocado = document.activeElement?.closest('tr')?.id === fila;
       document.getElementById('lista-productos')!.replaceWith(nueva);
+      filtrar();
       const movida = document.getElementById(fila)!;
       const lugar = movida.querySelector<HTMLInputElement>('input[name="lugar"]')!;
       // El foco vuelve al mismo control de la fila, ya en su nuevo lugar (si la flecha quedó deshabilitada, al campo).
@@ -233,9 +249,121 @@ function estadoDescuento(p: FilaProducto) {
     cola = cola.then(() => mover(datos, fila, boton));
   });
 
+  // Buscador: oculta las filas que no coinciden, sin importar acentos ni mayúsculas.
+  const normal = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const buscar = document.getElementById('buscar') as HTMLInputElement;
+  function filtrar() {
+    const q = normal(buscar.value.trim());
+    let visibles = 0;
+    document.querySelectorAll<HTMLTableRowElement>('#lista-productos tr').forEach((tr) => {
+      const ok = !q || normal(tr.dataset.buscar ?? '').includes(q);
+      tr.hidden = !ok;
+      if (ok) visibles++;
+    });
+    document.getElementById('sin-resultados')!.hidden = visibles > 0;
+  }
+  buscar.addEventListener('input', filtrar);
+
   // Escribir el lugar y salir del campo también lo mueve (Enter ya envía el formulario).
   document.addEventListener('change', (e) => {
     const input = e.target as HTMLInputElement;
     if (input.name === 'lugar' && input.form?.matches('[data-mover]') && input.form.checkValidity()) input.form.requestSubmit();
   });
 </script>
+
+<style>
+  .buscador {
+    position: relative;
+    flex: 1 1 18rem;
+    max-width: 28rem;
+  }
+  .buscador :global(svg) {
+    position: absolute;
+    top: 50%;
+    left: 0.75rem;
+    translate: 0 -50%;
+    color: var(--suave);
+    pointer-events: none;
+  }
+  .buscador input {
+    margin-top: 0 !important;
+    padding-left: 2.5rem !important;
+  }
+  /* El estado se lee por color y por texto. */
+  select[data-estado='publicado'] {
+    color: var(--ok) !important;
+  }
+  select[data-estado='agotado'] {
+    color: var(--alerta) !important;
+  }
+  select[data-estado='oculto'] {
+    color: var(--suave) !important;
+  }
+  select[data-estado] option {
+    color: var(--texto);
+  }
+  /* En celular y tableta cada producto es una tarjeta: foto y nombre arriba, controles con su nombre y «Editar» abajo. */
+  @media (width < 64rem) {
+    .tabla-productos thead {
+      display: none;
+    }
+    .tabla-productos :is(tbody, tr, td) {
+      display: block;
+    }
+    .tabla-productos tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1rem;
+      padding-block: 1rem;
+      border-bottom: 1px solid var(--linea);
+    }
+    .tabla-productos tr[hidden] {
+      display: none;
+    }
+    .tabla-productos td {
+      padding: 0 !important;
+      border: 0 !important;
+    }
+    /* El nombre ocupa el resto de la primera línea: los controles bajan a la siguiente. */
+    .tabla-productos td:nth-child(2) {
+      flex: 1 1 calc(100% - 4.5rem);
+      min-width: 0;
+    }
+    .tabla-productos td[data-etiqueta]::before {
+      content: attr(data-etiqueta);
+      display: block;
+      margin-bottom: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--suave);
+    }
+    .tabla-productos .celda-descuento:not(:has(.chip)) {
+      display: none;
+    }
+    .tabla-productos .celda-acciones {
+      display: flex;
+      flex-basis: 100%;
+      gap: 0.5rem;
+    }
+    .tabla-productos .celda-acciones .btn {
+      flex: 1;
+      margin: 0;
+    }
+  }
+  .btn-icono {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.5rem;
+    color: var(--suave);
+    vertical-align: middle;
+  }
+  .btn-icono:hover {
+    background: var(--superficie-alta);
+    color: var(--titulo);
+  }
+</style>
